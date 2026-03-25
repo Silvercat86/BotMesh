@@ -31,6 +31,7 @@ SECURE_PROXY_SSL_HEADER = ('HTTP_X_FORWARDED_PROTO', 'https')
 CSRF_TRUSTED_ORIGINS = [
     "https://botmesh.example.com",
     "https://botmesh.example.com",
+    "http://localhost:8080",
 ]
 
 # APPS
