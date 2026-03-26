@@ -47,6 +47,7 @@ async def main() -> None:
 
         bot_2_bot_instance = BotInstance(
             token=os.getenv("BOT_2_BOT_TOKEN", ""),
+            api_key=os.getenv("BOT_2_API_KEY",""),
             name="Bot_2Bot",
             plugins=[
                 ComplimentPlugin(),
@@ -164,6 +165,8 @@ async def main() -> None:
 
         bot_1_bot_instance = BotInstance(
             token=os.getenv("BOT_1_BOT_TOKEN", ""),
+            api_key=os.getenv("BOT_1_API_KEY",""),
+
             name="Bot_1Bot",
             plugins=[
                 ComplimentPlugin(),
@@ -235,6 +238,7 @@ async def main() -> None:
 
         botmesh_bot_instance = BotInstance(
             token=os.getenv("BOTMESH_BOT_TOKEN", ""),
+            api_key=os.getenv("BOTMESH_API_KEY",""),
             name="BotmeshBot",
             plugins=[
                 EmployeeInfoPlugin(),
@@ -333,6 +337,8 @@ async def main() -> None:
         )
         bot_3_bot_instance = BotInstance(
             token=os.getenv("BOT_3_BOT_TOKEN", ""),
+            api_key=os.getenv("BOT_3_API_KEY",""),
+
             name="Bot_3Bot",
             plugins=[
                 WelcomePlugin(BOT_3_WELCOME_TEMPLATE,
@@ -368,16 +374,17 @@ async def main() -> None:
 
             await asyncio.gather(*tasks, return_exceptions=True)
 
-            await bot_2_bot_instance.bot.session.close()
-            await bot_1_bot_instance.bot.session.close()
-            await botmesh_bot_instance.bot.session.close()
-            await bot_3_bot_instance.bot.session.close()
+            await bot_2_bot_instance.shutdown()
+            await bot_1_bot_instance.shutdown()
+            await botmesh_bot_instance.shutdown()
+            await bot_3_bot_instance.shutdown()
 
     else:
         logging.info("Running in testing mode.")
 
         test_bot_instance = BotInstance(
             token=os.getenv("TEST_BOT_TOKEN", ""),
+            api_key=os.getenv("TEST_API_KEY",""),
             name="TestBot",
             plugins=[
                 ComplimentPlugin(),
@@ -576,7 +583,23 @@ async def main() -> None:
             ]
         )
         await test_bot_instance.init_plugins()
-        await test_bot_instance.run()
+
+        tasks = [
+            asyncio.create_task(test_bot_instance.run()), 
+        ]
+
+        try:
+            await asyncio.gather(*tasks)
+        except (asyncio.CancelledError, KeyboardInterrupt):
+            logging.info("Shutting down gracefully...")
+
+            for task in tasks:
+                task.cancel()
+
+            await asyncio.gather(*tasks, return_exceptions=True)
+
+            await test_bot_instance.shutdown()
+            
 
 if __name__ == "__main__":
     logging.basicConfig(level=logging.INFO, stream=sys.stdout)
