@@ -22,6 +22,7 @@ from plugins.start.plugin import StartPlugin
 from plugins.memes.plugin import MemePlugin
 from plugins.march8.plugin import March8Plugin
 from plugins.employee_info.plugin import EmployeeInfoPlugin
+from plugins.clever_shma.plugin import CleverShmaPlugin
 
 from core.templates import BOT_2_BIRTHDAY_TEMPLATES, BOT_1_BIRTHDAY_TEMPLATES
 from core.templates import BOT_2_WORK_TEMPLATES, BOT_1_WORK_TEMPLATES
@@ -44,6 +45,16 @@ is_testing = os.getenv("TESTING", "false").lower() == "true"
 
 async def main() -> None:
     if not is_testing:
+
+        not_shma_bot_instance = BotInstance(
+            token=os.getenv("NOT_SHMA_BOT_TOKEN", ""),
+            api_key=os.getenv("NOT_SHMA_API_KEY",""),
+            name="NotShmaBot",
+            plugins=[
+                CleverShmaPlugin(),
+            ],
+            services=[]
+        )
 
         bot_2_bot_instance = BotInstance(
             token=os.getenv("BOT_2_BOT_TOKEN", ""),
@@ -353,14 +364,17 @@ async def main() -> None:
 
         await bot_2_bot_instance.init_plugins()
         # await bot_1_bot_instance.init_plugins()
+        #
         await botmesh_bot_instance.init_plugins()
         await bot_3_bot_instance.init_plugins()
+        await not_shma_bot_instance.init_plugins()
 
         tasks = [
             asyncio.create_task(bot_2_bot_instance.run()),
             # asyncio.create_task(bot_1_bot_instance.run()),
             asyncio.create_task(botmesh_bot_instance.run()),
             asyncio.create_task(bot_3_bot_instance.run()),
+            asyncio.create_task(not_shma_bot_instance.run()),
             
         ]
 
@@ -378,6 +392,7 @@ async def main() -> None:
             # await bot_1_bot_instance.shutdown()
             await botmesh_bot_instance.shutdown()
             await bot_3_bot_instance.shutdown()
+            await not_shma_bot_instance.shutdown()
 
     else:
         logging.info("Running in testing mode.")
@@ -387,6 +402,7 @@ async def main() -> None:
             api_key=os.getenv("TEST_API_KEY",""),
             name="TestBot",
             plugins=[
+                CleverShmaPlugin(),
                 ComplimentPlugin(),
                 BirthdayPlugin(
                     csv_path="https://example.invalid/document",
