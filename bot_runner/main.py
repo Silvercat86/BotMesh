@@ -163,78 +163,78 @@ async def main() -> None:
             ]
         )
 
-        bot_1_bot_instance = BotInstance(
-            token=os.getenv("BOT_1_BOT_TOKEN", ""),
-            api_key=os.getenv("BOT_1_API_KEY",""),
+        # bot_1_bot_instance = BotInstance(
+        #     token=os.getenv("BOT_1_BOT_TOKEN", ""),
+        #     api_key=os.getenv("BOT_1_API_KEY",""),
 
-            name="Bot_1Bot",
-            plugins=[
-                ComplimentPlugin(),
-                BirthdayPlugin(
-                    csv_path="https://example.invalid/document",
-                    templates=BOT_1_BIRTHDAY_TEMPLATES,
-                    storage_dir="data/bot_1/birthday",
-                    hour=9,
-                    minute=0,
-                    dry_run=False,
-                    chat_file="data/bot_1/birthday/chats.txt",
-                ),
-                WorkExperiencePlugin(
-                    csv_path="https://example.invalid/document",
-                    templates_by_years=BOT_1_WORK_TEMPLATES,
-                    storage_dir="data/bot_1/work",
-                    hour=9,
-                    minute=0,
-                    dry_run=False,
-                    chat_file="data/bot_1/birthday/chats.txt",
-                    column_map={
-                        "fio": "фио",
-                        "username": "контакт тг",
-                        "start_date": "дата выхода",
-                        "photo": "Фото"
-                    },
-                ),
-                WelcomePlugin(
-                    base_template=BOT_1_WELCOME_TEMPLATE,
-                    questions=BOT_1_WELCOME_QUESTIONS,
-                    n_questions=3,
+        #     name="Bot_1Bot",
+        #     plugins=[
+        #         ComplimentPlugin(),
+        #         BirthdayPlugin(
+        #             csv_path="https://example.invalid/document",
+        #             templates=BOT_1_BIRTHDAY_TEMPLATES,
+        #             storage_dir="data/bot_1/birthday",
+        #             hour=9,
+        #             minute=0,
+        #             dry_run=False,
+        #             chat_file="data/bot_1/birthday/chats.txt",
+        #         ),
+        #         WorkExperiencePlugin(
+        #             csv_path="https://example.invalid/document",
+        #             templates_by_years=BOT_1_WORK_TEMPLATES,
+        #             storage_dir="data/bot_1/work",
+        #             hour=9,
+        #             minute=0,
+        #             dry_run=False,
+        #             chat_file="data/bot_1/birthday/chats.txt",
+        #             column_map={
+        #                 "fio": "фио",
+        #                 "username": "контакт тг",
+        #                 "start_date": "дата выхода",
+        #                 "photo": "Фото"
+        #             },
+        #         ),
+        #         WelcomePlugin(
+        #             base_template=BOT_1_WELCOME_TEMPLATE,
+        #             questions=BOT_1_WELCOME_QUESTIONS,
+        #             n_questions=3,
 
-                ),
-                StartPlugin(
-                    messages=BOT_1_START_TEMPLATES
-                ),
-                MemePlugin(),
-                March8Plugin(
-                    template=BOT_1_MARCH8_TEMPLATE,
-                    chat_file="data/bot_1/birthday/chats.txt",
-                    storage_dir="data/bot_1/march8",
-                    hour=9,
-                    minute=0,
-                    photo = "data/bot_1/march8/image.jpg"
-                ),
-            ],
-            services=[
-                PeopleDirectoryService(
-                    sources={
-                        "birthdays": {
-                            "url": "https://example.invalid/document",
-                            "mode": "indexed",
-                            "required_fields": ("fio", "birthday"),
-                            "fields_mapping": {
-                                "fio": 0,
-                                "username": 1,
-                                "birthday": 2,
-                                "photo": 3
-                            },
-                        },
+        #         ),
+        #         StartPlugin(
+        #             messages=BOT_1_START_TEMPLATES
+        #         ),
+        #         MemePlugin(),
+        #         March8Plugin(
+        #             template=BOT_1_MARCH8_TEMPLATE,
+        #             chat_file="data/bot_1/birthday/chats.txt",
+        #             storage_dir="data/bot_1/march8",
+        #             hour=9,
+        #             minute=0,
+        #             photo = "data/bot_1/march8/image.jpg"
+        #         ),
+        #     ],
+        #     services=[
+        #         PeopleDirectoryService(
+        #             sources={
+        #                 "birthdays": {
+        #                     "url": "https://example.invalid/document",
+        #                     "mode": "indexed",
+        #                     "required_fields": ("fio", "birthday"),
+        #                     "fields_mapping": {
+        #                         "fio": 0,
+        #                         "username": 1,
+        #                         "birthday": 2,
+        #                         "photo": 3
+        #                     },
+        #                 },
                         
 
-                    },
-                    cache_ttl=300,
-                )
-            ]
+        #             },
+        #             cache_ttl=300,
+        #         )
+        #     ]
             
-        )
+        # )
 
         botmesh_bot_instance = BotInstance(
             token=os.getenv("BOTMESH_BOT_TOKEN", ""),
@@ -352,13 +352,13 @@ async def main() -> None:
 
 
         await bot_2_bot_instance.init_plugins()
-        await bot_1_bot_instance.init_plugins()
+        # await bot_1_bot_instance.init_plugins()
         await botmesh_bot_instance.init_plugins()
         await bot_3_bot_instance.init_plugins()
 
         tasks = [
             asyncio.create_task(bot_2_bot_instance.run()),
-            asyncio.create_task(bot_1_bot_instance.run()),
+            # asyncio.create_task(bot_1_bot_instance.run()),
             asyncio.create_task(botmesh_bot_instance.run()),
             asyncio.create_task(bot_3_bot_instance.run()),
             
@@ -375,7 +375,7 @@ async def main() -> None:
             await asyncio.gather(*tasks, return_exceptions=True)
 
             await bot_2_bot_instance.shutdown()
-            await bot_1_bot_instance.shutdown()
+            # await bot_1_bot_instance.shutdown()
             await botmesh_bot_instance.shutdown()
             await bot_3_bot_instance.shutdown()
 
