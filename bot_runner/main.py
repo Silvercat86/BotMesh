@@ -12,7 +12,7 @@ from aiogram.types import Message
 from aiogram import Router
 
 
-from core.bot_instance import BotInstance
+from core.bot_instance import TelegramBotInstance
 
 from plugins.compliment.plugin import ComplimentPlugin
 from plugins.birthday.plugin import BirthdayPlugin
@@ -46,7 +46,7 @@ is_testing = os.getenv("TESTING", "false").lower() == "true"
 async def main() -> None:
     if not is_testing:
 
-        not_shma_bot_instance = BotInstance(
+        not_shma_bot_instance = TelegramBotInstance(
             token=os.getenv("NOT_SHMA_BOT_TOKEN", ""),
             api_key=os.getenv("NOT_SHMA_API_KEY",""),
             name="NotShmaBot",
@@ -56,7 +56,7 @@ async def main() -> None:
             services=[]
         )
 
-        bot_2_bot_instance = BotInstance(
+        bot_2_bot_instance = TelegramBotInstance(
             token=os.getenv("BOT_2_BOT_TOKEN", ""),
             api_key=os.getenv("BOT_2_API_KEY",""),
             name="Bot_2Bot",
@@ -247,7 +247,7 @@ async def main() -> None:
             
         # )
 
-        botmesh_bot_instance = BotInstance(
+        botmesh_bot_instance = TelegramBotInstance(
             token=os.getenv("BOTMESH_BOT_TOKEN", ""),
             api_key=os.getenv("BOTMESH_API_KEY",""),
             name="BotmeshBot",
@@ -346,7 +346,7 @@ async def main() -> None:
 
                 )]
         )
-        bot_3_bot_instance = BotInstance(
+        bot_3_bot_instance = TelegramBotInstance(
             token=os.getenv("BOT_3_BOT_TOKEN", ""),
             api_key=os.getenv("BOT_3_API_KEY",""),
 
@@ -397,12 +397,12 @@ async def main() -> None:
     else:
         logging.info("Running in testing mode.")
 
-        test_bot_instance = BotInstance(
+        test_bot_instance = TelegramBotInstance(
             token=os.getenv("TEST_BOT_TOKEN", ""),
             api_key=os.getenv("TEST_API_KEY",""),
             name="TestBot",
             plugins=[
-                CleverShmaPlugin(),
+                # CleverShmaPlugin(),
                 ComplimentPlugin(),
                 BirthdayPlugin(
                     csv_path="https://example.invalid/document",
