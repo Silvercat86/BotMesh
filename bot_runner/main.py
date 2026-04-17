@@ -411,7 +411,7 @@ async def main() -> None:
                     storage_dir="data/testing/birthdayMax",
                     hour=9,
                     minute=0,
-                    chat_id=None,
+                    chat_id="-5",
                 )
             ],
             services=[
