@@ -405,7 +405,7 @@ async def main() -> None:
             api_key=os.getenv("MAX_TEST_API_KEY",""),
             name="MaxTestBot",
             plugins=[
-                MaxBirthdayPlugin(
+                BirthdayPlugin(
                     csv_path="https://example.invalid/document",
                     templates=BOT_2_BIRTHDAY_TEMPLATES,
                     storage_dir="data/testing/birthdayMax",
