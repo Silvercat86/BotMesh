@@ -68,6 +68,7 @@ async def main() -> None:
                     csv_path="https://example.invalid/document",
                     templates=BOT_2_BIRTHDAY_TEMPLATES,
                     storage_dir="data/bot_2/birthday",
+                    people_source="bot_2_people_birthdays",
                     hour=9,
                     minute=0,
                     dry_run=False,
@@ -77,6 +78,7 @@ async def main() -> None:
                     csv_path="https://example.invalid/document",
                     templates_by_years=BOT_2_WORK_TEMPLATES,
                     storage_dir="data/bot_2/work",
+                    people_source="bot_2_people_work",
                     hour=9,
                     minute=0,
                     dry_run=False,
@@ -115,60 +117,28 @@ async def main() -> None:
             services=[
                 PeopleDirectoryService(
                     sources={
-                        "birthdays": {
+                         "bot_2_people_birthdays": {
                             "url": "https://example.invalid/document",
                             "mode": "indexed",
-                            "required_fields": ("fio", "birthday"),
+                            "required_fields": ("fio",),
                             "fields_mapping": {
                                 "fio": 0,
                                 "username": 1,
                                 "birthday": 2,
                                 "photo": 3
-                            },
+                        }
                         },
-                        "bot_2_people": {
-                            "name": "bot_2_people",
-                            "service_account_b64": os.getenv("BOT_2_CREDENTIALS_BASE64", ""),
-                            "mode" : "named",
+                        "bot_2_people_work": {
                             "url": "https://example.invalid/document",
+                            "mode": "indexed",
+                            "required_fields": ("fio",),
                             "fields_mapping": {
-
-                                "fio": "ФИО",
-                                "birthday":"день рождения",
-                                "status": "Статус",
-
-                                "position": "Должность",
-                                "stack": "Специализация",
-                                "zone": "Зона",
-                                "risk": "Риск ухода",
-                                "comments": "комментарии",
-
-                                "start_date": "дата выхода",
-                                "probation_end": "окончание ИС",
-
-                                "employee_card": "Карточка сотрдуника",
-
-                                "last_heat": "Дата посл  тепловой с Заботой",
-                                "next_heat": "Дата след тепловой",
-
-                                "last_1to1": "Дата посл 1 to 1 с рук",
-                                "next_1to1": "Дата след 1 to 1 с рук",
-
-                                "gender": "пол",
-
-                                "manager": "Руководитель",
-
-                                "phone": "Телефон",
-                                "telegram_contact": "Телеграм",
-
-                                "employment_type": "формат трудоустройства",
-
-                                "children": "дети",
-                                "address": "Точка",
-
-                            },
+                                "fio": 0,
+                                "username": 1,
+                                "start_date": 2,
+                                "photo": 3
+                        }
                         },
-                        
 
                     },
                     cache_ttl=300,
@@ -176,78 +146,7 @@ async def main() -> None:
             ]
         )
 
-        # bot_1_bot_instance = BotInstance(
-        #     token=os.getenv("BOT_1_BOT_TOKEN", ""),
-        #     api_key=os.getenv("BOT_1_API_KEY",""),
-
-        #     name="Bot_1Bot",
-        #     plugins=[
-        #         ComplimentPlugin(),
-        #         BirthdayPlugin(
-        #             csv_path="https://example.invalid/document",
-        #             templates=BOT_1_BIRTHDAY_TEMPLATES,
-        #             storage_dir="data/bot_1/birthday",
-        #             hour=9,
-        #             minute=0,
-        #             dry_run=False,
-        #             chat_file="data/bot_1/birthday/chats.txt",
-        #         ),
-        #         WorkExperiencePlugin(
-        #             csv_path="https://example.invalid/document",
-        #             templates_by_years=BOT_1_WORK_TEMPLATES,
-        #             storage_dir="data/bot_1/work",
-        #             hour=9,
-        #             minute=0,
-        #             dry_run=False,
-        #             chat_file="data/bot_1/birthday/chats.txt",
-        #             column_map={
-        #                 "fio": "фио",
-        #                 "username": "контакт тг",
-        #                 "start_date": "дата выхода",
-        #                 "photo": "Фото"
-        #             },
-        #         ),
-        #         WelcomePlugin(
-        #             base_template=BOT_1_WELCOME_TEMPLATE,
-        #             questions=BOT_1_WELCOME_QUESTIONS,
-        #             n_questions=3,
-
-        #         ),
-        #         StartPlugin(
-        #             messages=BOT_1_START_TEMPLATES
-        #         ),
-        #         MemePlugin(),
-        #         March8Plugin(
-        #             template=BOT_1_MARCH8_TEMPLATE,
-        #             chat_file="data/bot_1/birthday/chats.txt",
-        #             storage_dir="data/bot_1/march8",
-        #             hour=9,
-        #             minute=0,
-        #             photo = "data/bot_1/march8/image.jpg"
-        #         ),
-        #     ],
-        #     services=[
-        #         PeopleDirectoryService(
-        #             sources={
-        #                 "birthdays": {
-        #                     "url": "https://example.invalid/document",
-        #                     "mode": "indexed",
-        #                     "required_fields": ("fio", "birthday"),
-        #                     "fields_mapping": {
-        #                         "fio": 0,
-        #                         "username": 1,
-        #                         "birthday": 2,
-        #                         "photo": 3
-        #                     },
-        #                 },
-                        
-
-        #             },
-        #             cache_ttl=300,
-        #         )
-        #     ]
-            
-        # )
+        
 
         botmesh_bot_instance = TelegramBotInstance(
             token=os.getenv("BOTMESH_BOT_TOKEN", ""),
@@ -372,6 +271,7 @@ async def main() -> None:
                     csv_path="https://example.invalid/document",
                     templates=BOT_2_BIRTHDAY_TEMPLATES,
                     storage_dir="data/bot_2/max/birthday",
+                    people_source="bot_2_people_birthdays",
                     hour=9,
                     minute=0,
                     dry_run=False,
@@ -381,6 +281,7 @@ async def main() -> None:
                     csv_path="https://example.invalid/document",
                     templates_by_years=BOT_2_WORK_TEMPLATES,
                     storage_dir="data/bot_2/max/work",
+                    people_source="bot_2_people_work",
                     hour=9,
                     minute=0,
                     dry_run=False,
@@ -470,6 +371,7 @@ async def main() -> None:
                     csv_path="https://example.invalid/document",
                     templates=BOT_2_BIRTHDAY_TEMPLATES,
                     storage_dir="data/testing/birthdayMax",
+                    people_source="bot_2_people_birthdays",
                     hour=7,
                     minute=0,
                     chat_id="-5",
@@ -478,6 +380,7 @@ async def main() -> None:
                     csv_path="https://example.invalid/document",
                     templates_by_years=BOT_2_WORK_TEMPLATES,
                     storage_dir="data/testing/workMax",
+                    people_source="bot_2_people_work",
                     hour=7,
                     minute=0,
                     chat_id="-5",
@@ -511,19 +414,7 @@ async def main() -> None:
                                 "photo_url": 3
                         }
                         },
-                        # "bot_2_people": {
-                        #     "name": "bot_2_people",
-                        #     "type" : "mixed",
-                        #     "sources": ["bot_2_people_birthdays", "bot_2_people_work"],
-                        #     "key_field": "username",
-                        #     "field_mapping": {
-                        #         "fio" : "bot_2_people_birthdays",
-                        #         "username" : "bot_2_people_birthdays",
-                        #         "birthday" : "bot_2_people_birthdays",
-                        #         "photo_url" : "bot_2_people_birthdays",
-                        #         "start_date" : "bot_2_people_work",
-                        #     }
-                        # },
+                        
                         
                     },
                     cache_ttl=300,
@@ -543,6 +434,7 @@ async def main() -> None:
                     csv_path="https://example.invalid/document",
                     templates=BOT_2_BIRTHDAY_TEMPLATES,
                     storage_dir="data/testing/birthday",
+                    people_source="bot_2_people_birthdays",
                     hour=7,
                     minute=0,
                     dry_run=False,
@@ -552,6 +444,7 @@ async def main() -> None:
                     csv_path="https://example.invalid/document",
                     templates_by_years=BOT_2_WORK_TEMPLATES,
                     storage_dir="data/testing/work",
+                    people_source="bot_2_people_work",
                     hour=9,
                     minute=0,
                     dry_run=False,
