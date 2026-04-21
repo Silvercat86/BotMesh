@@ -139,7 +139,59 @@ async def main() -> None:
                                 "photo": 3
                         }
                         },
+                        "bot_2_people": {
+                            "url": "https://example.invalid/document",
+                            "service_account_b64": os.getenv("BOT_2_CREDENTIALS_BASE64", ""),
+                            "mode": "named",
+                            "required_fields": ("fio",),
+                            "fields_mapping": {
 
+                                # база
+                                "fio": "ФИО",
+                                "status": "Статус",
+                                "position": "Должность",
+
+                                # занятость / hr
+                                "employment_type": "формат трудоустройства",
+                                "zone": "Зона",
+                                "risk": "Риск ухода",
+                                "comments": "комментарии",
+
+                                # даты
+                                "start_date": "дата выхода",
+                                "birthday": "день рождения",
+                                "probation_end": "окончание ИС",
+
+                                # тепловые / встречи (исправлены названия)
+                                "last_heat": "Дата посл  тепловой с Заботой",
+                                "next_heat": "Дата след тепловой",
+
+                                "last_1to1": "Дата посл 1 to 1 с рук",
+                                "next_1to1": "Дата след 1 to 1 с рук",
+
+                                # hr данные
+                                "employee_card": "Карточка сотрдуника",
+
+                                # человек
+                                "gender": "пол",
+                                "stack": "Специализация",
+
+                                # орг структура
+                                "manager": "Руководитель",
+                                "project": "Точка",  # тут спорно, но лучше чем терять поле
+
+                                # контакты
+                                "phone": "Телефон",
+                                "telegram_contact": "Телеграм",
+
+                                # доп
+                                "children": "дети",
+                                "address": "адрес проживания",
+
+                                # медиа
+                                "photo_url": "фото для поздравления",
+                            }
+                        },
                     },
                     cache_ttl=300,
                 )
@@ -367,24 +419,28 @@ async def main() -> None:
             api_key=os.getenv("MAX_TEST_API_KEY",""),
             name="MaxTestBot",
             plugins=[
-                BirthdayPlugin(
-                    csv_path="https://example.invalid/document",
-                    templates=BOT_2_BIRTHDAY_TEMPLATES,
-                    storage_dir="data/testing/birthdayMax",
-                    people_source="bot_2_people_birthdays",
-                    hour=7,
-                    minute=0,
-                    chat_id="-5",
-                ),
-                WorkExperiencePlugin(
-                    csv_path="https://example.invalid/document",
-                    templates_by_years=BOT_2_WORK_TEMPLATES,
-                    storage_dir="data/testing/workMax",
-                    people_source="bot_2_people_work",
-                    hour=7,
-                    minute=0,
-                    chat_id="-5",
-                ),
+                # BirthdayPlugin(
+                #     csv_path="https://example.invalid/document",
+                #     templates=BOT_2_BIRTHDAY_TEMPLATES,
+                #     storage_dir="data/testing/birthdayMax",
+                #     people_source="bot_2_people_birthdays",
+                #     hour=7,
+                #     minute=0,
+                #     chat_id="-5",
+                # ),
+                # WorkExperiencePlugin(
+                #     csv_path="https://example.invalid/document",
+                #     templates_by_years=BOT_2_WORK_TEMPLATES,
+                #     storage_dir="data/testing/workMax",
+                #     people_source="bot_2_people_work",
+                #     hour=7,
+                #     minute=0,
+                #     chat_id="-5",
+                # ),
+                # EmployeeInfoPlugin(
+                #     sources=["bot_2_people"],
+                #     available_nicknames=['example_user_08', 'example_user_06', 'example_user_07', 'example_user_09', 'example_user_04', 'example_user_05', 'example_user_02', 'example_user_03'],
+
             ],
             services=[
                 PeopleDirectoryService(
@@ -471,7 +527,7 @@ async def main() -> None:
                     photo = "data/testing/march8/image.png"
                 ),
                 EmployeeInfoPlugin(
-                    sources=["bot_1_people","bot_2_people"],
+                    sources=["bot_2_people"],
                     available_nicknames=['example_user_10', 'example_user_06'],
                     available_chats=["test"],
                     scope_chats=[-3]
@@ -506,6 +562,59 @@ async def main() -> None:
                                 "start_date": 2,
                                 "photo_url": 3
                         }
+                        },
+                        "bot_2_people": {
+                            "url": "https://example.invalid/document",
+                            "service_account_b64": os.getenv("BOT_2_CREDENTIALS_BASE64", ""),
+                            "mode": "named",
+                            "required_fields": ("fio",),
+                            "fields_mapping": {
+
+                                # база
+                                "fio": "ФИО",
+                                "status": "Статус",
+                                "position": "Должность",
+
+                                # занятость / hr
+                                "employment_type": "формат трудоустройства",
+                                "zone": "Зона",
+                                "risk": "Риск ухода",
+                                "comments": "комментарии",
+
+                                # даты
+                                "start_date": "дата выхода",
+                                "birthday": "день рождения",
+                                "probation_end": "окончание ИС",
+
+                                # тепловые / встречи (исправлены названия)
+                                "last_heat": "Дата посл  тепловой с Заботой",
+                                "next_heat": "Дата след тепловой",
+
+                                "last_1to1": "Дата посл 1 to 1 с рук",
+                                "next_1to1": "Дата след 1 to 1 с рук",
+
+                                # hr данные
+                                "employee_card": "Карточка сотрдуника",
+
+                                # человек
+                                "gender": "пол",
+                                "stack": "Специализация",
+
+                                # орг структура
+                                "manager": "Руководитель",
+                                "project": "Точка",  # тут спорно, но лучше чем терять поле
+
+                                # контакты
+                                "phone": "Телефон",
+                                "telegram_contact": "Телеграм",
+
+                                # доп
+                                "children": "дети",
+                                "address": "адрес проживания",
+
+                                # медиа
+                                "photo_url": "фото для поздравления",
+                            }
                         },
 
                     },
