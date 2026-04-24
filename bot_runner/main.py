@@ -67,7 +67,6 @@ async def main() -> None:
             plugins=[
                 ComplimentPlugin(),
                 BirthdayPlugin(
-                    csv_path="https://example.invalid/document",
                     templates=BOT_2_BIRTHDAY_TEMPLATES,
                     storage_dir="data/bot_2/birthday",
                     people_source="bot_2_people_birthdays",
@@ -77,7 +76,6 @@ async def main() -> None:
                     chat_file="data/bot_2/birthday/chats.txt",
                 ),
                 WorkExperiencePlugin(
-                    csv_path="https://example.invalid/document",
                     templates_by_years=BOT_2_WORK_TEMPLATES,
                     storage_dir="data/bot_2/work",
                     people_source="bot_2_people_work",
@@ -322,7 +320,6 @@ async def main() -> None:
             name="Bot_2MaxBot",
             plugins=[
                 BirthdayPlugin(
-                    csv_path="https://example.invalid/document",
                     templates=BOT_2_BIRTHDAY_TEMPLATES,
                     storage_dir="data/bot_2/max/birthday",
                     people_source="bot_2_people_birthdays",
@@ -332,7 +329,6 @@ async def main() -> None:
                     chat_id="-4",
                 ),
                 WorkExperiencePlugin(
-                    csv_path="https://example.invalid/document",
                     templates_by_years=BOT_2_WORK_TEMPLATES,
                     storage_dir="data/bot_2/max/work",
                     people_source="bot_2_people_work",
@@ -482,7 +478,6 @@ async def main() -> None:
             name="MaxTestBot",
             plugins=[
                 # BirthdayPlugin(
-                #     csv_path="https://example.invalid/document",
                 #     templates=BOT_2_BIRTHDAY_TEMPLATES,
                 #     storage_dir="data/testing/birthdayMax",
                 #     people_source="bot_2_people_birthdays",
@@ -491,7 +486,6 @@ async def main() -> None:
                 #     chat_id="-5",
                 # ),
                 # WorkExperiencePlugin(
-                #     csv_path="https://example.invalid/document",
                 #     templates_by_years=BOT_2_WORK_TEMPLATES,
                 #     storage_dir="data/testing/workMax",
                 #     people_source="bot_2_people_work",
@@ -603,7 +597,6 @@ async def main() -> None:
                 # CleverShmaPlugin(),
                 ComplimentPlugin(),
                 BirthdayPlugin(
-                    csv_path="https://example.invalid/document",
                     templates=BOT_2_BIRTHDAY_TEMPLATES,
                     storage_dir="data/testing/birthday",
                     people_source="bot_2_people_birthdays",
@@ -614,7 +607,6 @@ async def main() -> None:
                     
                 ),
                 WorkExperiencePlugin(
-                    csv_path="https://example.invalid/document",
                     templates_by_years=BOT_2_WORK_TEMPLATES,
                     storage_dir="data/testing/work",
                     people_source="bot_2_people_work",
