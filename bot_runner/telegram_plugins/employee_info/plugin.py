@@ -49,7 +49,7 @@ class EmployeeInfoPlugin(BasePlugin):
         self.scope_chats = scope_chats
         self.required_services = ("people",)
 
-  
+    
 
     def search_people(self, people, query):
 
@@ -222,29 +222,7 @@ class EmployeeInfoPlugin(BasePlugin):
                     print(f"{p.source} {i} {p.fio} {p.username}")
                 results.extend(result_people)
 
-            # people_bot_1 = self.services.people.get_people("bot_1_people")
-
             
-           
-
-
-            # people_bot_2 = self.services.people.get_people("bot_2_people")
-
-            # new_bot_2_people = self.services.people.get_people("bot_2_people_new")
-
-
-            # for i, p in enumerate(people_bot_1):
-            #     print(f"BOT_1 {i}: {p.fio} ({p.username})")
-
-            # for i, p in enumerate(people_bot_2):
-            #     print(f"BOT_2 {i}: {p.fio} ({p.username})")
-
-           
-
-            # results = (
-            #     self.search_people(people_bot_1, query)
-            #     + self.search_people(people_bot_2, query)
-            # )
 
             
 
