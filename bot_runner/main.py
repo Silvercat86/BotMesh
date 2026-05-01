@@ -72,6 +72,8 @@ async def main() -> None:
                     people_source="bot_2_people_birthdays",
                     hour=6,
                     minute=0,
+                    dry_run=False,
+                    chat_file="data/bot_2/birthday/chats.txt",
                 ),
                 WorkExperiencePlugin(
                     templates_by_years=BOT_2_WORK_TEMPLATES,
@@ -79,6 +81,8 @@ async def main() -> None:
                     people_source="bot_2_people_work",
                     hour=6,
                     minute=0,
+                    dry_run=False,
+                    chat_file="data/bot_2/birthday/chats.txt",
                 
                 ),
 
@@ -94,6 +98,7 @@ async def main() -> None:
                 # MemePlugin(),
                 March8Plugin(
                     template=BOT_2_MARCH8_TEMPLATE,
+                    chat_file="data/bot_2/birthday/chats.txt",
                     storage_dir="data/bot_2/march8",
                     hour=6,
                     minute=0,
@@ -329,6 +334,7 @@ async def main() -> None:
                     people_source="bot_2_people_birthdays",
                     hour=6,
                     minute=0,
+                    dry_run=False,
                     chat_id="-4",
                 ),
                 WorkExperiencePlugin(
@@ -337,6 +343,7 @@ async def main() -> None:
                     people_source="bot_2_people_work",
                     hour=6,
                     minute=0,
+                    dry_run=False,
                     chat_id="-4"
                 
                 ),
@@ -519,8 +526,6 @@ async def main() -> None:
                         "bot_2_people_birthdays": {
                             "name": "bot_2_people_birthdays",
                             "url": "https://example.invalid/document",
-                            "service_account_b64": os.getenv("BOT_2_CREDENTIALS_BASE64", ""),
-
                             "mode": "indexed",
                             "required_fields": ("fio",),
                             "fields_mapping": {
@@ -533,7 +538,6 @@ async def main() -> None:
                         "bot_2_people_work": {
                             "name": "bot_2_people_work",
                             "url": "https://example.invalid/document",
-                            "service_account_b64": os.getenv("BOT_2_CREDENTIALS_BASE64", ""),
                             "mode": "indexed",
                             "required_fields": ("fio",),
                             "fields_mapping": {
@@ -620,20 +624,21 @@ async def main() -> None:
                 BirthdayPlugin(
                     templates=BOT_2_BIRTHDAY_TEMPLATES,
                     storage_dir="data/testing/birthday",
-                    people_source="bot_2_people_birthdays",
-                    hour=7,
-                    minute=0,
-                    chat_id="-3",
+                    people_source="bot_3_people",
+                    hour=14,
+                    minute=40,
+                    dry_run=False,
+                    chat_file="data/testing/birthday/chat.txt",
                     
                 ),
                 WorkExperiencePlugin(
                     templates_by_years=BOT_2_WORK_TEMPLATES,
                     storage_dir="data/testing/work",
-                    people_source="bot_2_people_birthdays",
-                    hour=7,
-                    minute=0,
-                    chat_id="-3",
-
+                    people_source="bot_3_people",
+                    hour=14,
+                    minute=40,
+                    dry_run=False,
+                    chat_file="data/testing/birthday/chat.txt",
                 
                 ),
 
@@ -649,6 +654,7 @@ async def main() -> None:
                 MemePlugin(),
                 March8Plugin(
                     template=BOT_1_MARCH8_TEMPLATE,
+                    chat_file="data/testing/birthday/chat.txt",
                     storage_dir="data/testing/march8",
                     hour=0,
                     minute=0,
@@ -670,7 +676,6 @@ async def main() -> None:
                         "bot_2_people_birthdays": {
                             "name": "bot_2_people_birthdays",
                             "url": "https://example.invalid/document",
-                            "service_account_b64": os.getenv("BOT_2_CREDENTIALS_BASE64", ""),
                             "mode": "indexed",
                             "required_fields": ("fio",),
                             "fields_mapping": {
@@ -683,7 +688,6 @@ async def main() -> None:
                         "bot_2_people_work": {
                             "name": "bot_2_people_work",
                             "url": "https://example.invalid/document",
-                            "service_account_b64": os.getenv("BOT_2_CREDENTIALS_BASE64", ""),
                             "mode": "indexed",
                             "required_fields": ("fio",),
                             "fields_mapping": {
