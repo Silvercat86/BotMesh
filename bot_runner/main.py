@@ -478,14 +478,14 @@ async def main() -> None:
                     minute=0,
                     chat_id="-5",
                 ),
-                # WorkExperiencePlugin(
-                #     templates_by_years=BOT_2_WORK_TEMPLATES,
-                #     storage_dir="data/testing/workMax",
-                #     people_source="bot_2_people_work",
-                #     hour=7,
-                #     minute=0,
-                #     chat_id="-5",
-                # ),
+                WorkExperiencePlugin(
+                    templates_by_years=BOT_2_WORK_TEMPLATES,
+                    storage_dir="data/testing/workMax",
+                    people_source="bot_2_people_work",
+                    hour=7,
+                    minute=0,
+                    chat_id="-5",
+                ),
                 EmployeeInfoPlugin(
                     sources=["bot_2_people"],
                     available_nicknames=['example_user_10', 'example_user_06', 'example_user_17'],
@@ -605,19 +605,22 @@ async def main() -> None:
                 BirthdayPlugin(
                     templates=BOT_2_BIRTHDAY_TEMPLATES,
                     storage_dir="data/testing/birthday",
-                    people_source="bot_3_people",
-                    hour=14,
-                    minute=40,
+                    people_source="bot_2_people_birthdays",
+                    hour=7,
+                    minute=0,
+                    chat_id="-3",
                     
                 ),
-                # WorkExperiencePlugin(
-                #     templates_by_years=BOT_2_WORK_TEMPLATES,
-                #     storage_dir="data/testing/work",
-                #     people_source="bot_3_people",
-                #     hour=14,
-                #     minute=40,
+                WorkExperiencePlugin(
+                    templates_by_years=BOT_2_WORK_TEMPLATES,
+                    storage_dir="data/testing/work",
+                    people_source="bot_2_people_birthdays",
+                    hour=7,
+                    minute=0,
+                    chat_id="-3",
+
                 
-                # ),
+                ),
 
                 WelcomePlugin(
                     base_template=BOT_2_WELCOME_TEMPLATE,
