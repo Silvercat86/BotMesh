@@ -614,7 +614,7 @@ async def main() -> None:
                 WorkExperiencePlugin(
                     templates_by_years=BOT_2_WORK_TEMPLATES,
                     storage_dir="data/testing/work",
-                    people_source="bot_2_people_birthdays",
+                    people_source="bot_2_people_work",
                     hour=7,
                     minute=0,
                     chat_id="-3",
