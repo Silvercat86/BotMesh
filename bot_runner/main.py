@@ -72,6 +72,7 @@ async def main() -> None:
                     people_source="bot_2_people_birthdays",
                     hour=6,
                     minute=0,
+                    chat_id="-1"
                 ),
                 WorkExperiencePlugin(
                     templates_by_years=BOT_2_WORK_TEMPLATES,
@@ -79,7 +80,7 @@ async def main() -> None:
                     people_source="bot_2_people_work",
                     hour=6,
                     minute=0,
-                
+                    chat_id="-1"
                 ),
 
                 WelcomePlugin(
@@ -97,7 +98,9 @@ async def main() -> None:
                     storage_dir="data/bot_2/march8",
                     hour=6,
                     minute=0,
-                    photo = "data/bot_2/march8/image.jpg"
+                    photo = "data/bot_2/march8/image.jpg",
+                    chat_id="-1"
+
                 ),
 
                 EmployeeInfoPlugin(
@@ -200,94 +203,13 @@ async def main() -> None:
             api_key=os.getenv("BOTMESH_API_KEY",""),
             name="BotmeshBot",
             plugins=[
-                EmployeeInfoPlugin(),
                 StartPlugin(
                     messages=BOT_2_START_TEMPLATES
                 ),
             ],
             services=[
                 PeopleDirectoryService(
-                    sources={
-                        "bot_1_people": {
-                            "url": "https://example.invalid/document",
-                            "mode": "named",
-                            "required_fields": ("fio",),
-                            "fields_mapping": {
-
-                                "fio": "ФИО",
-                                "status": "Статус",
-                                "position": "Должность",
-                                "workload": "Занятость",
-                                "employment_type": "формат трудоустройства",
-                                "format": "Форма",
-                                "engagement": "Вовлеченность",
-                                "zone": "Зона",
-                                "risk": "Риск ухода",
-                                "comments": "комментарии",
-
-                                "start_date": "дата выхода",
-                                "current_date": "текущая дата",
-                                "probation_end": "окончание ИС",
-
-                                "resume": "Резюме",
-                                "offer": "Оффер",
-                                "employee_card": "Карточка сотрудника",
-
-                                "last_heat": "Дата последней  тепловой с Заботой",
-                                "next_heat": "Дата след тепловой",
-
-                                "last_1to1": "Дата 1 to 1 с рук",
-                                "next_1to1": "Дата след 1 to 1 с рук",
-
-                                "gender": "пол",
-                                "stack": "Стэк",
-                                "project": "Проект",
-                                "project_description": "Описание проекта",
-
-                                "manager": "Руководитель",
-
-                                "phone": "Телефон",
-
-                                "welcome_training": "Вэлком тренинг",
-
-                                "salary": "Зарплата-ставка",
-                                "social_package": "доступный соц пакет",
-                                "salary_changes": "изменения по зп",
-
-                                "children": "дети",
-                                "address": "адрес проживания",
-
-                                "telegram_contact": "контакт ТГ",
-                                "username": "контакт ТГ",
-
-                                "email": "почта",
-
-                                "birthday": "День рождения",
-
-                                "emergency_contact": "контакт эккстреснгой свзяи",
-                        },},
-                        "bot_2_people_birthdays": {
-                            "url": "https://example.invalid/document",
-                            "mode": "indexed",
-                            "required_fields": ("fio",),
-                            "fields_mapping": {
-                                "fio": 0,
-                                "username": 1,
-                                "birthday": 2,
-                                "photo_url": 3
-                        }
-                        },
-                        "bot_2_people_work": {
-                            "url": "https://example.invalid/document",
-                            "mode": "indexed",
-                            "required_fields": ("fio",),
-                            "fields_mapping": {
-                                "fio": 0,
-                                "username": 1,
-                                "start_date": 2,
-                                "photo_url": 3
-                        }
-                        },},
+                    sources={},
                         
                     cache_ttl=300,
                         
