@@ -30,7 +30,7 @@ from core.templates import BOT_2_BIRTHDAY_TEMPLATES, BOT_1_BIRTHDAY_TEMPLATES
 from core.templates import BOT_2_WORK_TEMPLATES, BOT_1_WORK_TEMPLATES
 from core.templates import BOT_1_WELCOME_TEMPLATE, BOT_1_WELCOME_QUESTIONS
 from core.templates import BOT_2_WELCOME_TEMPLATE, BOT_2_WELCOME_QUESTIONS
-from core.templates import BOT_3_WELCOME_TEMPLATE,BOT_3_WELCOME_QUESTIONS
+from core.templates import BOT_3_WELCOME_TEMPLATE,BOT_3_WELCOME_QUESTIONS,BOT_3_WORK_TEMPLATES,BOT_3_BIRTHDAY_TEMPLATES
 from core.templates import BOT_2_START_TEMPLATES, BOT_1_START_TEMPLATES,BOT_3_START_TEMPLATES
 from core.templates import BOT_2_MARCH8_TEMPLATE, BOT_1_MARCH8_TEMPLATE
 
@@ -235,17 +235,86 @@ async def main() -> None:
                               BOT_3_WELCOME_QUESTIONS,
                               ),
                 StartPlugin(BOT_3_START_TEMPLATES),
+                BirthdayPlugin(
+                    templates=BOT_3_BIRTHDAY_TEMPLATES,
+                    storage_dir="data/bot_3/birthday",
+                    people_source="bot_3_people",
+                    hour=7,
+                    minute=0,
+                ),
+
             ],
             services=[
+                PeopleDirectoryService(
+                    sources={
+                       
+                        "bot_3_people": {
+                            "url": "https://example.invalid/document",
+                            "service_account_b64": os.getenv("BOTMESH_GOOGLE_CREDENTIALS_BASE64", ""),
+                            "mode": "named",
+                            "required_fields": ("fio",),
+                            "fields_mapping": {
+
+                                # база
+                                "fio": "ФИО",
+                                "status": "Статус",
+                                "position": "Должность",
+
+                                # занятость / hr
+                                "employment_type": "формат трудоустройства",
+                                "zone": "Зона",
+                                # "risk": "Риск ухода",
+                                "comments": "комментарии",
+
+                                # даты
+                                "start_date": "дата выхода",
+                                "birthday": "день рождения",
+                                "probation_end": "окончание ИС",
+
+                                # тепловые / встречи (исправлены названия)
+                                "last_heat": "Дата посл  тепловой с Заботой",
+                                "next_heat": "Дата след тепловой",
+
+                                "last_1to1": "Дата посл 1 to 1 с рук",
+                                "next_1to1": "Дата след 1 to 1 с рук",
+
+                                # hr данные
+                                "employee_card": "Карточка сотрдуника",
+
+                                # человек
+                                "gender": "пол",
+                                "stack": "Специализация",
+
+                                # орг структура
+                                "manager": "Руководитель",
+                                "project": "Точка",  # тут спорно, но лучше чем терять поле
+
+                                # контакты
+                                "phone": "Телефон",
+                                "telegram_contact": "Телеграм",
+
+                                # доп
+                                "children": "дети",
+                                "address": "адрес проживания",
+
+                                # медиа
+                                "photo_url": "фото для поздравления",
+                            }
+                        },
+                        
+                        
+                    },
+                    cache_ttl=300,
+                )
                 ],
             actions=[
-                # Action(name="birthday_test", func_name="birthday_test", scope="private", type=ActionType.COMMAND),
-                # Action(name="birthday_chat_status", func_name="birthday_chat_status", scope="private", type=ActionType.COMMAND),
+                Action(name="birthday_test", func_name="birthday_test", scope="private", type=ActionType.COMMAND),
+                Action(name="birthday_chat_status", func_name="birthday_chat_status", scope="private", type=ActionType.COMMAND),
                 Action(name="user_join", func_name="handle_chat_member_join", scope="private", type=ActionType.CHAT_MEMBER_JOIN),
-                # Action(name="register_birthday_chat", func_name="birthday_register_chat", scope="private", type=ActionType.COMMAND),
-                # Action(name="work_test", func_name="work_test", scope="private", type=ActionType.COMMAND),
-                # Action(name="work_chat_status", func_name="work_chat_status", scope="private", type=ActionType.COMMAND),
-                # Action(name="register_work_chat", func_name="work_register_chat", scope="private", type=ActionType.COMMAND),
+                Action(name="register_birthday_chat", func_name="birthday_register_chat", scope="private", type=ActionType.COMMAND),
+                Action(name="work_test", func_name="work_test", scope="private", type=ActionType.COMMAND),
+                Action(name="work_chat_status", func_name="work_chat_status", scope="private", type=ActionType.COMMAND),
+                Action(name="register_work_chat", func_name="work_register_chat", scope="private", type=ActionType.COMMAND),
             ],
         )
 
@@ -426,66 +495,38 @@ async def main() -> None:
             name="MaxTestBot",
             plugins=[
                 BirthdayPlugin(
-                    templates=BOT_2_BIRTHDAY_TEMPLATES,
+                    templates=BOT_3_BIRTHDAY_TEMPLATES,
                     storage_dir="data/testing/birthdayMax",
-                    people_source="bot_2_people_birthdays",
+                    people_source="bot_3_people",
                     hour=7,
                     minute=0,
                     chat_id="-5",
                 ),
                 WorkExperiencePlugin(
-                    templates_by_years=BOT_2_WORK_TEMPLATES,
+                    templates_by_years=BOT_3_WORK_TEMPLATES,
                     storage_dir="data/testing/workMax",
-                    people_source="bot_2_people_work",
+                    people_source="bot_3_people",
                     hour=7,
                     minute=0,
                     chat_id="-5",
                 ),
                 EmployeeInfoPlugin(
-                    sources=["bot_2_people"],
+                    sources=["bot_3_people"],
                     available_nicknames=['example_user_10', 'example_user_06', 'example_user_17'],
                     available_chats=[""],
                 ),
                 WelcomePlugin(
-                    base_template=BOT_2_WELCOME_TEMPLATE,
-                    questions=BOT_2_WELCOME_QUESTIONS,
+                    base_template=BOT_3_WELCOME_TEMPLATE,
+                    questions=BOT_3_WELCOME_QUESTIONS,
                     
                 ),
             ],
             services=[
                 PeopleDirectoryService(
                     sources={
-                       
-                        "bot_2_people_birthdays": {
-                            "name": "bot_2_people_birthdays",
+                        "bot_3_people": {
                             "url": "https://example.invalid/document",
-                            "service_account_b64": os.getenv("BOT_2_CREDENTIALS_BASE64", ""),
-
-                            "mode": "indexed",
-                            "required_fields": ("fio",),
-                            "fields_mapping": {
-                                "fio": 0,
-                                "username": 1,
-                                "birthday": 2,
-                                "photo_url": 3
-                        }
-                        },
-                        "bot_2_people_work": {
-                            "name": "bot_2_people_work",
-                            "url": "https://example.invalid/document",
-                            "service_account_b64": os.getenv("BOT_2_CREDENTIALS_BASE64", ""),
-                            "mode": "indexed",
-                            "required_fields": ("fio",),
-                            "fields_mapping": {
-                                "fio": 0,
-                                "username": 1,
-                                "start_date": 2,
-                                "photo_url": 3
-                        }
-                        },
-                        "bot_2_people": {
-                            "url": "https://example.invalid/document",
-                            "service_account_b64": os.getenv("BOT_2_CREDENTIALS_BASE64", ""),
+                            "service_account_b64": os.getenv("BOTMESH_GOOGLE_CREDENTIALS_BASE64", ""),
                             "mode": "named",
                             "required_fields": ("fio",),
                             "fields_mapping": {
@@ -498,7 +539,7 @@ async def main() -> None:
                                 # занятость / hr
                                 "employment_type": "формат трудоустройства",
                                 "zone": "Зона",
-                                "risk": "Риск ухода",
+                                # "risk": "Риск ухода",
                                 "comments": "комментарии",
 
                                 # даты
@@ -546,7 +587,11 @@ async def main() -> None:
                 Action(name="birthday_test", func_name="birthday_test", scope="private", type=ActionType.COMMAND),
                 Action(name="birthday_chat_status", func_name="birthday_chat_status", scope="private", type=ActionType.COMMAND),
                 Action(name="user_join", func_name="handle_chat_member_join", scope="private", type=ActionType.CHAT_MEMBER_JOIN),
-            ]
+                Action(name="register_birthday_chat", func_name="birthday_register_chat", scope="private", type=ActionType.COMMAND),
+                Action(name="work_test", func_name="work_test", scope="private", type=ActionType.COMMAND),
+                Action(name="work_chat_status", func_name="work_chat_status", scope="private", type=ActionType.COMMAND),
+                Action(name="register_work_chat", func_name="work_register_chat", scope="private", type=ActionType.COMMAND),
+            ],
 
         )
 
@@ -558,18 +603,18 @@ async def main() -> None:
                 # CleverShmaPlugin(),
                 ComplimentPlugin(),
                 BirthdayPlugin(
-                    templates=BOT_2_BIRTHDAY_TEMPLATES,
+                    templates=BOT_3_BIRTHDAY_TEMPLATES,
                     storage_dir="data/testing/birthday",
-                    people_source="bot_2_people_birthdays",
+                    people_source="bot_3_people",
                     hour=7,
                     minute=0,
                     chat_id="-3",
                     
                 ),
                 WorkExperiencePlugin(
-                    templates_by_years=BOT_2_WORK_TEMPLATES,
+                    templates_by_years=BOT_3_WORK_TEMPLATES,
                     storage_dir="data/testing/work",
-                    people_source="bot_2_people_work",
+                    people_source="bot_3_people",
                     hour=7,
                     minute=0,
                     chat_id="-3",
@@ -578,13 +623,13 @@ async def main() -> None:
                 ),
 
                 WelcomePlugin(
-                    base_template=BOT_2_WELCOME_TEMPLATE,
-                    questions=BOT_2_WELCOME_QUESTIONS,
+                    base_template=BOT_3_WELCOME_TEMPLATE,
+                    questions=BOT_3_WELCOME_QUESTIONS,
                     n_questions=3,
                     ),
 
                 StartPlugin(
-                    messages=BOT_2_START_TEMPLATES
+                    messages=BOT_3_START_TEMPLATES
                 ),
                 MemePlugin(),
                 March8Plugin(
@@ -606,36 +651,10 @@ async def main() -> None:
             services=[
                 PeopleDirectoryService(
                     sources={
-                       
-                        "bot_2_people_birthdays": {
-                            "name": "bot_2_people_birthdays",
+                        "bot_3_people": {
+                            "name": "bot_3_people",
                             "url": "https://example.invalid/document",
-                            "service_account_b64": os.getenv("BOT_2_CREDENTIALS_BASE64", ""),
-                            "mode": "indexed",
-                            "required_fields": ("fio",),
-                            "fields_mapping": {
-                                "fio": 0,
-                                "username": 1,
-                                "birthday": 2,
-                                "photo_url": 3
-                        }
-                        },
-                        "bot_2_people_work": {
-                            "name": "bot_2_people_work",
-                            "url": "https://example.invalid/document",
-                            "service_account_b64": os.getenv("BOT_2_CREDENTIALS_BASE64", ""),
-                            "mode": "indexed",
-                            "required_fields": ("fio",),
-                            "fields_mapping": {
-                                "fio": 0,
-                                "username": 1,
-                                "start_date": 2,
-                                "photo_url": 3
-                        }
-                        },
-                        "bot_2_people": {
-                            "url": "https://example.invalid/document",
-                            "service_account_b64": os.getenv("BOT_2_CREDENTIALS_BASE64", ""),
+                            "service_account_b64": os.getenv("BOTMESH_GOOGLE_CREDENTIALS_BASE64", ""),
                             "mode": "named",
                             "required_fields": ("fio",),
                             "fields_mapping": {
@@ -648,7 +667,7 @@ async def main() -> None:
                                 # занятость / hr
                                 "employment_type": "формат трудоустройства",
                                 "zone": "Зона",
-                                "risk": "Риск ухода",
+                                # "risk": "Риск ухода",
                                 "comments": "комментарии",
 
                                 # даты
@@ -684,59 +703,6 @@ async def main() -> None:
 
                                 # медиа
                                 "photo_url": "фото для поздравления",
-                            }
-                        },
-                        "bot_3_people": {
-                            "name": "bot_3_people",
-                            "url": "https://example.invalid/document",
-                            "mode": "named",
-                            "required_fields": ("fio",),
-                            "fields_mapping": {
-
-                                "fio": "ФИО",
-                                "status": "Статус",
-                                "position": "Должность",
-
-                                "employment": "Занятость",
-                                "employment_type": "формат трудоустройства",
-                                "engagement": "Вовлеченность",
-                                "zone": "Зона",
-                                "risk": "Риск ухода",
-                                "comments": "комментарии",
-
-                                "start_date": "дата выхода",
-                                "current_date": "текущая дата",
-                                "probation_end": "окончание ИС",
-                                "birthday": "День рождения",
-
-                                "resume": "Резюме",
-                                "offer": "Оффер",
-                                "employee_card": "Карточка сотрудника",
-
-                                "last_heat": "Дата последней  тепловой с Заботой",
-                                "next_heat": "Дата след тепловой",
-                                "last_1to1": "Дата 1 to 1 с рук",
-                                "next_1to1": "Дата след 1 to 1 с рук",
-                                "one_to_one_notes": "1 to 1",
-
-                                "gender": "пол",
-                                "stack": "Стэк",
-
-                                "phone": "Телефон",
-                                "username": "контакт ТГ",
-                                "telegram_contact": "контакт ТГ",
-                                "email": "почта",
-                                "emergency_contact": "контакт эккстреснгой свзяи",
-
-                                "welcome_training": "Вэлком тренинг",
-                                "salary": "Зарплата-ставка",
-                                "social_package": "доступный соц пакет",
-                                "salary_changes": "изменения по зп",
-
-                                "children": "дети",
-                                "address": "адрес проживания",
-
-                                "extra_comments": "Комментарии",
                             }
                         },
 
