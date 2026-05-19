@@ -241,7 +241,16 @@ async def main() -> None:
                     people_source="bot_3_people",
                     hour=7,
                     minute=0,
+                    chat_id="-2",
                 ),
+                WorkExperiencePlugin(
+                    templates_by_years=BOT_3_WORK_TEMPLATES,
+                    storage_dir="data/bot_3/work",
+                    people_source="bot_3_people",
+                    hour=7,
+                    minute=0,
+                    chat_id="-2",
+                )
 
             ],
             services=[
