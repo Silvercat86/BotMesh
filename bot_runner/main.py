@@ -34,6 +34,8 @@ from core.templates import BOT_3_WELCOME_TEMPLATE,BOT_3_WELCOME_QUESTIONS,BOT_3_
 from core.templates import BOT_2_START_TEMPLATES, BOT_1_START_TEMPLATES,BOT_3_START_TEMPLATES
 from core.templates import BOT_2_MARCH8_TEMPLATE, BOT_1_MARCH8_TEMPLATE
 
+from core.templates import BOT_4_BIRTHDAY_TEMPLATES,BOT_4_WORK_TEMPLATES,BOT_4_WELCOME_TEMPLATE,BOT_4_WELCOME_QUESTIONS
+
 
 from services.people_directory import PeopleDirectoryService
 
@@ -459,6 +461,64 @@ async def main() -> None:
             ],
         )
 
+        bot_4_max_bot_instance = MaxBotInstance(
+            token=os.getenv("BOT_4_MAX_BOT_TOKEN", ""),
+            api_key=os.getenv("BOT_4_MAX_API_KEY",""),
+            name="Bot_4MaxBot",
+            plugins=[
+                BirthdayPlugin(
+                    templates=BOT_4_BIRTHDAY_TEMPLATES,
+                    storage_dir="data/bot_4/max/birthday",
+                    people_source="bot_4_people",
+                    hour=7,
+                    minute=0,
+                ),
+                WorkExperiencePlugin(
+                    templates_by_years=BOT_4_WORK_TEMPLATES,
+                    storage_dir="data/bot_4/max/work",
+                    people_source="bot_4_people",
+                    hour=7,
+                    minute=0,
+                ),
+                
+                WelcomePlugin(
+                    base_template=BOT_4_WELCOME_TEMPLATE,
+                    questions=BOT_4_WELCOME_QUESTIONS,
+                    
+                ),
+            ],
+            services=[
+                PeopleDirectoryService(
+                    sources={
+                        "bot_4_people": {
+                            "url": "https://example.invalid/document",
+                            "service_account_b64": os.getenv("BOTMESH_GOOGLE_CREDENTIALS_BASE64", ""),
+                            "mode": "named",
+                            "required_fields": ("fio",),
+                            "fields_mapping": {
+
+                                "fio": "Сотрудник",
+                                "start_date": "Дата приема",
+                                "birthday": "День рождения",
+
+                            }
+                        },
+                        
+                        
+                    },
+                    cache_ttl=300,
+                )
+            ],
+            actions=[
+                Action(name="birthday_test", func_name="birthday_test", scope="private", type=ActionType.COMMAND),
+                Action(name="birthday_chat_status", func_name="birthday_chat_status", scope="private", type=ActionType.COMMAND),
+                Action(name="user_join", func_name="handle_chat_member_join", scope="private", type=ActionType.CHAT_MEMBER_JOIN),
+                Action(name="register_birthday_chat", func_name="birthday_register_chat", scope="private", type=ActionType.COMMAND),
+                Action(name="work_test", func_name="work_test", scope="private", type=ActionType.COMMAND),
+                Action(name="work_chat_status", func_name="work_chat_status", scope="private", type=ActionType.COMMAND),
+                Action(name="register_work_chat", func_name="work_register_chat", scope="private", type=ActionType.COMMAND),
+            ],
+        )
 
         await bot_2_bot_instance.init_plugins()
         await bot_2_max_bot_instance.init_plugins()
@@ -467,6 +527,8 @@ async def main() -> None:
         await botmesh_bot_instance.init_plugins()
         await bot_3_bot_instance.init_plugins()
         await not_shma_bot_instance.init_plugins()
+        await bot_4_max_bot_instance.init_plugins()
+
 
         tasks = [
             asyncio.create_task(bot_2_bot_instance.run()),
@@ -475,6 +537,7 @@ async def main() -> None:
             asyncio.create_task(bot_3_bot_instance.run()),
             asyncio.create_task(not_shma_bot_instance.run()),
             asyncio.create_task(bot_2_max_bot_instance.run()),
+            asyncio.create_task(bot_4_max_bot_instance.run()),
             
         ]
 
@@ -494,6 +557,7 @@ async def main() -> None:
             await bot_3_bot_instance.shutdown()
             await not_shma_bot_instance.shutdown()
             await bot_2_max_bot_instance.shutdown()
+            await bot_4_max_bot_instance.shutdown()
 
     else:
         logging.info("Running in testing mode.")
@@ -504,29 +568,29 @@ async def main() -> None:
             name="MaxTestBot",
             plugins=[
                 BirthdayPlugin(
-                    templates=BOT_3_BIRTHDAY_TEMPLATES,
+                    templates=BOT_4_BIRTHDAY_TEMPLATES,
                     storage_dir="data/testing/birthdayMax",
-                    people_source="bot_3_people",
+                    people_source="bot_4_people",
                     hour=7,
                     minute=0,
                     chat_id="-5",
                 ),
                 WorkExperiencePlugin(
-                    templates_by_years=BOT_3_WORK_TEMPLATES,
+                    templates_by_years=BOT_4_WORK_TEMPLATES,
                     storage_dir="data/testing/workMax",
-                    people_source="bot_3_people",
+                    people_source="bot_4_people",
                     hour=7,
                     minute=0,
                     chat_id="-5",
                 ),
                 EmployeeInfoPlugin(
-                    sources=["bot_3_people"],
+                    sources=["bot_4_people"],
                     available_nicknames=['example_user_10', 'example_user_06', 'example_user_17'],
                     available_chats=[""],
                 ),
                 WelcomePlugin(
-                    base_template=BOT_3_WELCOME_TEMPLATE,
-                    questions=BOT_3_WELCOME_QUESTIONS,
+                    base_template=BOT_4_WELCOME_TEMPLATE,
+                    questions=BOT_4_WELCOME_QUESTIONS,
                     
                 ),
             ],
@@ -584,6 +648,19 @@ async def main() -> None:
 
                                 # медиа
                                 "photo_url": "фото для поздравления",
+                            }
+                        },
+                        "bot_4_people": {
+                            "url": "https://example.invalid/document",
+                            "service_account_b64": os.getenv("BOTMESH_GOOGLE_CREDENTIALS_BASE64", ""),
+                            "mode": "named",
+                            "required_fields": ("fio",),
+                            "fields_mapping": {
+
+                                "fio": "Сотрудник",
+                                "start_date": "Дата приема",
+                                "birthday": "День рождения",
+
                             }
                         },
                         
