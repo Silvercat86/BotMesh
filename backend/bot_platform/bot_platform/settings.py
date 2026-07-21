@@ -34,9 +34,9 @@ DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
 SECURE_PROXY_SSL_HEADER = ('HTTP_X_FORWARDED_PROTO', 'https')
 
 CSRF_TRUSTED_ORIGINS = [
-    "https://botmesh.example.com",
-    "https://botmesh.example.com",
-    "http://localhost:8080",
+    origin.strip()
+    for origin in os.getenv("CSRF_TRUSTED_ORIGINS", "http://localhost:8080").split(",")
+    if origin.strip()
 ]
 
 
