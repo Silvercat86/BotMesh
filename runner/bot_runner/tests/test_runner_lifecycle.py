@@ -4,6 +4,7 @@ import unittest
 from types import SimpleNamespace
 from unittest.mock import AsyncMock
 
+from core.api import APIClientError, APINetworkError
 from core.base_plugin import BasePlugin
 from core.bot_instance import MaxBotInstance, TelegramBotInstance
 from core.bot_runner import BotRunner
@@ -42,6 +43,38 @@ class FakeBot:
 
 
 class RunnerLifecycleTests(unittest.IsolatedAsyncioTestCase):
+    async def test_forbidden_stops_bots_and_keeps_polling_for_reactivation(self):
+        runner = BotRunner("key", ping_interval=0)
+        first = FakeBot("one", 1)
+        restarted = FakeBot("one", 1)
+        runner.create_bot_instance = AsyncMock(side_effect=[first, restarted])
+        runner.init = AsyncMock()
+        runner.api = AsyncMock()
+        runner.api.validate_runner_contracts.return_value = {"status": "compatible"}
+        active = {"active_bots": [bot_data("one")]}
+        responses = iter([
+            active,
+            APINetworkError("temporarily unavailable"),
+            APIClientError({"error": "forbidden"}, status=403),
+            active,
+        ])
+        snapshots = []
+
+        async def get_active_bots():
+            snapshots.append((runner.bot_instances.get("one"), first.closed))
+            response = next(responses)
+            if len(snapshots) == 4:
+                runner._running = False
+            if isinstance(response, Exception):
+                raise response
+            return response
+
+        runner.api.get_active_bots.side_effect = get_active_bots
+        await runner.run()
+
+        self.assertEqual(snapshots, [(None, False), (first, False), (first, False), (None, True)])
+        self.assertEqual(runner.create_bot_instance.await_count, 2)
+
     async def test_completed_polling_is_restarted_without_version_change(self):
         runner = BotRunner("key")
         first = FakeBot("one", 1)
