@@ -63,6 +63,13 @@ class EmployeeInfoPlugin(BasePlugin):
 
     
 
+    def _can_access_directory(
+        self, username: str | None, chat_title: str | None, *, is_private: bool
+    ) -> bool:
+        if not is_private and chat_title in self.available_chats:
+            return True
+        return bool(username and username.lower() in self.available_nicknames)
+
     def search_people(self, people, query):
 
         q = query.replace("@", "").replace(" ", "").lower()
@@ -200,37 +207,12 @@ class EmployeeInfoPlugin(BasePlugin):
 
         @self.router.message(Command("info", ignore_mention=True))
         async def employee_info(message: Message, state: FSMContext):
-
-            
-            
-            if message.chat.type != "private":
-                if message.chat.title in self.available_chats:
-                    print("available chat")
-                    pass
-
-                else:
-                    if (
-                        message.from_user.username
-                        and message.from_user.username.lower() not in self.available_nicknames
-                    ):
-                        print("not available_chat+not available nick")
-                        return
-                    
-                    print("not available_chat but available nick")
-
-            else:
-                if (
-                    message.from_user.username
-                    and message.from_user.username.lower() not in self.available_nicknames
-                ):
-                    print("not available nick in private")
-                    return
-                else:
-                    print("available nick in private")
-
-            
-
-                
+            if not self._can_access_directory(
+                getattr(message.from_user, "username", None),
+                message.chat.title,
+                is_private=message.chat.type == "private",
+            ):
+                return
 
             await message.reply("Укажи ФИО, телефон или @username")
 
@@ -344,41 +326,12 @@ class EmployeeInfoPlugin(BasePlugin):
         if self.dp:
             @self.dp.message_created(MaxCommand("info"))
             async def employee_info(event: MessageCreated, context: MemoryContext):
-                chat_type = event.chat.type if event.chat else "no chat type"
-                self.log.info(f"Chat type: {chat_type}")
-                chat_title = event.chat.title if event.chat else "no chat title"
-                self.log.info(f"Chat title: {chat_title}")
-                self.log.info(event.from_user)
-                username = event.from_user.username if event.from_user.username else event.from_user.first_name if event.from_user.first_name else "no username" 
-                self.log.info(f"Username: {username}")
-
-
-                if chat_type != "dialog":
-                    if chat_title in self.available_chats:
-                        self.log.info("available chat")
-                        pass
-
-                    else:
-                        if (
-                            username
-                            and username.lower() not in self.available_nicknames
-                        ):
-                            self.log.info("not available_chat+not available nick")
-                            return
-                        
-                        
-                        self.log.info("not available_chat but available nick")
-
-                else:
-                    if (
-                        username
-                        and username.lower() not in self.available_nicknames
-                    ):
-                        self.log.info("not available nick in private")
-                        return
-                    else:
-                        self.log.info("available nick in private")
-
+                if not self._can_access_directory(
+                    getattr(event.from_user, "username", None),
+                    event.chat.title if event.chat else None,
+                    is_private=event.chat is None or event.chat.type == "dialog",
+                ):
+                    return
 
                 await event.message.reply("Укажи ФИО, телефон или @username")
                 await context.set_state(MaxInfoState.waiting_query)
