@@ -272,9 +272,14 @@ def upsert_chat(chat_data):
 
 
 @api_view(["GET"])
+@transaction.atomic
 def get_active_bots(request):
     bot_runner = request.bot_runner
-    active_bots = Bot.objects.filter(is_active=True, runner=bot_runner)
+    # Config writes commit together with a version bump. Hold the bot rows
+    # while reading the related settings so each version matches its payload.
+    active_bots = Bot.objects.select_for_update(no_key=True).filter(
+        is_active=True, runner=bot_runner,
+    ).order_by("pk")
 
     bot_list = [
         {

@@ -1,8 +1,11 @@
+from concurrent.futures import ThreadPoolExecutor
+from threading import Barrier
+
 from django.contrib.auth import get_user_model
 from django.core.exceptions import ValidationError
-from django.db import IntegrityError
+from django.db import IntegrityError, connections
 from django.db.models import ProtectedError
-from django.test import TestCase
+from django.test import TestCase, TransactionTestCase
 from django.urls import reverse
 from django.core.management import call_command
 from unittest.mock import patch
@@ -72,6 +75,30 @@ class BotModelTests(TestCase):
             self.runner.delete()
 
 
+class ConcurrentBotVersionTests(TransactionTestCase):
+    def test_parallel_saves_increment_version_for_each_change(self):
+        bot = Bot.objects.create(name="bot", platform=Platform.TELEGRAM, token="original")
+        ready = Barrier(2, timeout=10)
+
+        def save_field(field, value):
+            try:
+                instance = Bot.objects.get(pk=bot.pk)
+                setattr(instance, field, value)
+                ready.wait()
+                instance.save(update_fields=[field])
+                return instance.version
+            finally:
+                connections.close_all()
+
+        with ThreadPoolExecutor(max_workers=2) as pool:
+            rename = pool.submit(save_field, "name", "renamed")
+            rotate_token = pool.submit(save_field, "token", "updated-token")
+            self.assertCountEqual([rename.result(timeout=15), rotate_token.result(timeout=15)], [2, 3])
+
+        bot.refresh_from_db()
+        self.assertEqual((bot.name, bot.token, bot.version), ("renamed", "updated-token", 3))
+
+
 class BotPluginTests(TestCase):
     def setUp(self):
         self.bot = Bot.objects.create(name="bot", platform=Platform.TELEGRAM, token="token", api_key="key")
@@ -90,6 +117,21 @@ class BotPluginTests(TestCase):
         item.save()
         self.bot.refresh_from_db()
         self.assertEqual(self.bot.version, 3)
+
+    def test_plugin_change_and_deletion_roll_back_if_version_bump_fails(self):
+        self.bot.available_plugins.add(self.plugin)
+        item = BotPlugin.objects.create(bot=self.bot, plugin=self.plugin)
+        item_id = item.pk
+        item.is_enabled = True
+
+        with patch.object(Bot, "bump_version", side_effect=RuntimeError("version update failed")):
+            with self.assertRaisesRegex(RuntimeError, "version update failed"):
+                item.save(update_fields=["is_enabled"])
+            self.assertFalse(BotPlugin.objects.get(pk=item_id).is_enabled)
+
+            with self.assertRaisesRegex(RuntimeError, "version update failed"):
+                item.delete()
+            self.assertTrue(BotPlugin.objects.filter(pk=item_id).exists())
 
 
 class ServiceAndActionTests(TestCase):
