@@ -1,9 +1,10 @@
+from django.contrib.auth import get_user_model
 from django.test import TestCase
 from django.urls import reverse
 from rest_framework.test import APIClient
 
 from bot_management.models import (
-    Bot, BotAction, BotPlugin, BotRunner, BotService, Platform,
+    Bot, BotAction, BotPlugin, BotRunner, BotRuntimeStatus, BotService, Platform,
     PluginDefinition, PluginState, ServiceDefinition,
 )
 
@@ -215,6 +216,42 @@ class ActiveBotsApiTests(TestCase):
         self.assertEqual(payload["services"], [{"name": "directory", "cache_ttl": 60}])
         self.assertEqual(payload["actions"][0]["plugin"], "commands")
         self.assertEqual(payload["actions"][0]["func_name"], "hello")
+
+
+    def test_runtime_report_shows_applied_version_and_clears_failure_after_success(self):
+        bot = self.create_bot("runtime", self.runner)
+        bot.bump_version()
+        foreign_bot = self.create_bot("foreign", self.other_runner)
+        report_url = reverse("report_bot_runtime")
+        headers = {"HTTP_X_API_KEY": self.runner.api_key}
+        report = {
+            "bot_id": bot.pk, "applied_version": 1, "failed_version": 2, "failure": "start_failed",
+        }
+        response = self.client.post(
+            report_url, [report, {**report, "bot_id": foreign_bot.pk}], format="json", **headers,
+        )
+        self.assertEqual(response.status_code, 200)
+        self.assertFalse(BotRuntimeStatus.objects.filter(bot=foreign_bot).exists())
+        bot.refresh_from_db()
+        self.assertEqual(bot.version, 2)
+
+        self.client.force_login(get_user_model().objects.create_superuser(username="admin"))
+        dashboard = reverse("dashboard_bot_list")
+        page = self.client.get(dashboard)
+        self.assertContains(page, "сохранена версия 2")
+        self.assertContains(page, "Применённая версия 1")
+        self.assertContains(page, "Версия 2 не применена")
+
+        report.update(applied_version=2, failed_version=None, failure="")
+        response = self.client.post(report_url, [report], format="json", **headers)
+        self.assertEqual(response.status_code, 200)
+        page = self.client.get(dashboard)
+        self.assertContains(page, "Применённая версия 2")
+        self.assertNotContains(page, "не применена")
+
+        bot.runner = self.other_runner
+        bot.save(update_fields=["runner"])
+        self.assertNotContains(self.client.get(dashboard), "Применённая версия 2")
 
 
 class PluginStateApiTests(TestCase):

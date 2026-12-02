@@ -3,11 +3,12 @@ import logging
 from django.utils import timezone
 from rest_framework.decorators import api_view
 from rest_framework.response import Response
+from rest_framework import serializers
 from django.db import transaction
 
 from accounts.models import TelegramUser
 from communication.models import Chat, ChatMembership
-from bot_management.models import Bot, PluginDefinition, PluginState, ServiceDefinition
+from bot_management.models import Bot, BotRuntimeStatus, PluginDefinition, PluginState, ServiceDefinition
 from bot_templates.models import TemplatePack
 
 log = logging.getLogger(__name__)
@@ -277,6 +278,7 @@ def get_active_bots(request):
 
     bot_list = [
         {
+            "id": bot.pk,
             "name": bot.name,
             "platform": bot.platform,
             "plugins": [
@@ -308,6 +310,34 @@ def get_active_bots(request):
     ]
 
     return Response({"active_bots": bot_list})
+
+
+class BotRuntimeReportSerializer(serializers.Serializer):
+    bot_id = serializers.IntegerField(min_value=1, max_value=2**63 - 1)
+    applied_version = serializers.IntegerField(min_value=1, max_value=2**63 - 1, allow_null=True)
+    failed_version = serializers.IntegerField(min_value=1, max_value=2**63 - 1, allow_null=True)
+    failure = serializers.ChoiceField(choices=BotRuntimeStatus.Failure.choices, allow_blank=True)
+
+
+@api_view(["POST"])
+def report_bot_runtime(request):
+    serializer = BotRuntimeReportSerializer(data=request.data, many=True)
+    serializer.is_valid(raise_exception=True)
+    reports = {report["bot_id"]: report for report in serializer.validated_data}
+    with transaction.atomic():
+        assigned_bots = Bot.objects.select_for_update().filter(
+            pk__in=reports, runner=request.bot_runner, is_active=True,
+        ).order_by("pk")
+        reported_at = timezone.now()
+        statuses = [
+            BotRuntimeStatus(runner=request.bot_runner, reported_at=reported_at, **reports[bot.pk])
+            for bot in assigned_bots
+        ]
+        BotRuntimeStatus.objects.bulk_create(
+            statuses, update_conflicts=True, unique_fields=["bot"],
+            update_fields=["runner", "applied_version", "failed_version", "failure", "reported_at"],
+        )
+    return Response({"status": "ok"})
 
 
 @api_view(["GET"])

@@ -43,7 +43,8 @@ def home(request):
 
 @login_required(login_url="dashboard_login")
 def bot_list(request):
-    return render(request, "dashboard/bot_list.html", {"bots": accessible_bots(request.user).order_by("name")})
+    bots = accessible_bots(request.user).select_related("runner", "runtime_status").order_by("name")
+    return render(request, "dashboard/bot_list.html", {"bots": bots})
 
 
 @login_required(login_url="dashboard_login")

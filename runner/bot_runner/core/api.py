@@ -40,7 +40,7 @@ class Api:
         method: str,
         path: str,
         *,
-        json: Optional[dict] = None,
+        json: Optional[dict | list] = None,
         params: Optional[dict] = None,
     ) -> dict[str, Any]:
         url = self.api_url + path
@@ -137,6 +137,9 @@ class Api:
     
     async def get_active_bots(self):
         return await self._request("GET", "active_bots/")
+
+    async def report_bot_runtime(self, reports: list[dict[str, Any]]):
+        return await self._request("POST", "runner/bot_runtime/", json=reports)
 
     async def validate_runner_contracts(self, plugins: dict[str, dict], services: dict[str, dict]) -> dict[str, Any]:
         return await self._request(

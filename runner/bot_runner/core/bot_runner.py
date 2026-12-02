@@ -1,6 +1,7 @@
 import asyncio
 import logging
 import time
+from copy import deepcopy
 
 import aiohttp
 
@@ -33,6 +34,8 @@ class BotRunner:
 
         self.bot_instances: dict[str, BotInstance] = {}
         self.bot_tasks: dict[str, asyncio.Task] = {}
+        self.bot_configs: dict[str, dict] = {}
+        self.config_failures: dict[str, tuple[int, str]] = {}
         self.retry_after: dict[str, float] = {}
         self.failure_counts: dict[str, int] = {}
 
@@ -83,6 +86,7 @@ class BotRunner:
                         active_bots = result.get("active_bots", [])
                         log.info("Backend ping ok. Active bots: %s", len(active_bots))
                     await self.actualize_bots(active_bots)
+                    await self.report_runtime(active_bots)
 
                 except asyncio.CancelledError:
                     raise
@@ -100,6 +104,8 @@ class BotRunner:
 
     async def actualize_bots(self, active_bots: list[dict]) -> None:
         desired = {bot_data["name"]: bot_data for bot_data in active_bots}
+        for name in self.config_failures.keys() - desired.keys():
+            del self.config_failures[name]
 
         for name in set(self.bot_instances) - set(desired):
             try:
@@ -121,6 +127,7 @@ class BotRunner:
             if instance is not None and instance.version == data.get("version") and not polling_stopped and not schedule_stopped:
                 self.retry_after.pop(name, None)
                 self.failure_counts.pop(name, None)
+                self.config_failures.pop(name, None)
                 continue
             if time.monotonic() < self.retry_after.get(name, 0):
                 continue
@@ -138,24 +145,57 @@ class BotRunner:
                     log.exception("Failed to clean up bot %s", name)
                 continue
 
+            previous_config = None
+            failure_reason = "invalid_config"
             try:
                 # Reject invalid configuration while the previous version is still running.
                 for plugin in data["plugins"]:
                     validate_plugin_config(PLUGIN_REGISTRY[plugin["name"]], {key: value for key, value in plugin.items() if key != "name"})
                 for service in data["services"]:
                     validate_service_config(SERVICE_REGISTRY[service["name"]], {key: value for key, value in service.items() if key != "name"})
+                failure_reason = "start_failed"
                 if instance is not None:
-                    await self.stop_bot(name)
+                    previous_config = await self.stop_bot(name)
                 await self.start_bot_from_data(data)
                 self.retry_after.pop(name, None)
+                self.config_failures.pop(name, None)
             except asyncio.CancelledError:
                 raise
             except Exception:
+                self.config_failures[name] = (data.get("version", 1), failure_reason)
                 failures = self.failure_counts.get(name, 0) + 1
                 self.failure_counts[name] = failures
                 delay = min(60, 2 ** min(failures, 6))
                 self.retry_after[name] = time.monotonic() + delay
                 log.exception("Failed to start bot %s; retrying in %s seconds", name, delay)
+                if previous_config is not None:
+                    try:
+                        await self.start_bot_from_data(previous_config)
+                    except Exception:
+                        log.exception("Failed to restore the previous configuration for bot %s", name)
+                    else:
+                        log.warning("Restored the previous configuration for bot %s", name)
+
+    async def report_runtime(self, active_bots: list[dict]) -> None:
+        reports = []
+        for data in active_bots:
+            if "id" not in data:
+                continue
+            name = data["name"]
+            instance = self.bot_instances.get(name)
+            task = self.bot_tasks.get(name)
+            failed_version, failure = self.config_failures.get(name, (None, ""))
+            reports.append({
+                "bot_id": data["id"],
+                "applied_version": instance.version if instance and task and not task.done() else None,
+                "failed_version": failed_version,
+                "failure": failure,
+            })
+        if reports:
+            try:
+                await self.api.report_bot_runtime(reports)
+            except Exception:
+                log.exception("Failed to send bot runtime status to backend")
 
 
     async def shutdown(self):
@@ -280,20 +320,25 @@ class BotRunner:
         return bot_instance
     
     async def start_bot_from_data(self, bot_data: dict) -> None:
+        config_snapshot = deepcopy(bot_data)
         bot_instance = await self.create_bot_instance(bot_data)
 
         if bot_instance is None:
-            return
+            raise ValueError("Unsupported bot platform")
 
         try:
             await bot_instance.init_plugins()
             task = asyncio.create_task(bot_instance.run())
         except BaseException:
-            await bot_instance.shutdown()
+            try:
+                await bot_instance.shutdown()
+            except Exception:
+                log.exception("Failed to clean up bot %s after startup failure", bot_instance.name)
             raise
 
         self.bot_instances[bot_instance.name] = bot_instance
         self.bot_tasks[bot_instance.name] = task
+        self.bot_configs[bot_instance.name] = config_snapshot
 
         log.info(
             "Bot started: %s version=%r",
@@ -301,9 +346,10 @@ class BotRunner:
             getattr(bot_instance, "version", None),
         )
 
-    async def stop_bot(self, bot_name: str) -> None:
+    async def stop_bot(self, bot_name: str) -> dict | None:
         task = self.bot_tasks.pop(bot_name, None)
         bot_instance = self.bot_instances.pop(bot_name, None)
+        config = self.bot_configs.pop(bot_name, None)
 
         if task is not None:
             task.cancel()
@@ -315,6 +361,7 @@ class BotRunner:
         
 
         log.info("Bot stopped: %s", bot_name)
+        return config
     
     
 
