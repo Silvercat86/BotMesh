@@ -230,7 +230,7 @@ class EmployeeInfoPlugin(BasePlugin):
             results = []
 
             for source in self.sources:
-                people = self.services.people.get_people(source)
+                people = await self.services.people.get_people_async(source)
                 result_people = self.search_people(people,query)
                 for i,p in enumerate(people):
                     self.log.info(f"{p.source} {i} {p.fio} {p.username}")
@@ -349,7 +349,7 @@ class EmployeeInfoPlugin(BasePlugin):
                 results = []
 
                 for source in self.sources:
-                    people = self.services.people.get_people(source)
+                    people = await self.services.people.get_people_async(source)
                     results.extend(self.search_people(people, query))
 
                 if not results:

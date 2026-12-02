@@ -352,7 +352,7 @@ class BirthdayPlugin(BasePlugin):
 
         payloads = build_payloads(
             for_date=date,
-            people=self.services.people.get_people(self.people_source),
+            people=await self.services.people.get_people_async(self.people_source),
             state=state,
             templates=self.templates,
             images_dir=self.images_dir,
@@ -373,7 +373,7 @@ class BirthdayPlugin(BasePlugin):
 
         payloads = build_payloads(
             for_date=test_date,
-            people=self.services.people.get_people(self.people_source),
+            people=await self.services.people.get_people_async(self.people_source),
             state=state,
             templates=self.templates,
             images_dir=self.images_dir,

@@ -1,6 +1,8 @@
+import asyncio
 from dataclasses import dataclass
 from datetime import date
 import logging
+from threading import Lock
 from typing import Optional
 
 import base64
@@ -109,22 +111,22 @@ class PeopleDirectoryService(BaseService):
 
         self._cache: Dict[str, List[Employee]] = {}
         self._cache_time: Dict[str, float] = {}
+        self._cache_lock = Lock()
 
     def get_people(self, source: str) -> List[Employee]:
+        with self._cache_lock:
+            self._ensure_cache(source)
+            return self._cache[source]
 
-        self._ensure_cache(source)
-
-        return self._cache[source]
-
+    async def get_people_async(self, source: str) -> List[Employee]:
+        return await asyncio.to_thread(self.get_people, source)
     
 
     def get_birthdays(self, source: str, day: date) -> List[Employee]:
 
-        self._ensure_cache(source)
-
         result = []
 
-        for p in self._cache[source]:
+        for p in self.get_people(source):
 
             if not p.birthday:
                 continue
@@ -136,11 +138,9 @@ class PeopleDirectoryService(BaseService):
 
     def get_work_anniversaries(self, source: str, day: date) -> List[Employee]:
 
-        self._ensure_cache(source)
-
         result = []
 
-        for p in self._cache[source]:
+        for p in self.get_people(source):
 
             if not p.start_date:
                 continue
