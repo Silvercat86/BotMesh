@@ -2,7 +2,7 @@ import secrets
 
 from django.conf import settings
 from django.core.exceptions import ValidationError
-from django.db import models
+from django.db import models, transaction
 from django.db.models import F
 
 
@@ -46,8 +46,18 @@ class Bot(models.Model):
     version = models.PositiveBigIntegerField(default=1, editable=False)
     is_active = models.BooleanField(default=False)
 
+    @transaction.atomic
     def save(self, *args, **kwargs):
-        self.version = max(self.version, 1) + (1 if self.pk else 0)
+        if self.pk is not None:
+            current_version = (
+                type(self).objects.select_for_update(no_key=True)
+                .filter(pk=self.pk)
+                .values_list("version", flat=True)
+                .first()
+            )
+            if current_version is not None:
+                self.version = current_version + 1
+        self.version = max(self.version, 1)
         update_fields = kwargs.get("update_fields")
         if update_fields is not None:
             kwargs["update_fields"] = set(update_fields) | {"version"}
@@ -129,11 +139,13 @@ class BotPlugin(models.Model):
                 codes = self.plugin.required_services.filter(id__in=missing).values_list("code", flat=True)
                 raise ValidationError({"is_enabled": f"Enable required services first: {', '.join(codes)}"})
 
+    @transaction.atomic
     def save(self, *args, **kwargs):
         self.full_clean()
         super().save(*args, **kwargs)
         self.bot.bump_version()
 
+    @transaction.atomic
     def delete(self, *args, **kwargs):
         bot = self.bot
         result = super().delete(*args, **kwargs)
@@ -177,11 +189,13 @@ class BotService(models.Model):
             if dependent:
                 raise ValidationError({"is_enabled": "This service is required by an enabled plugin."})
 
+    @transaction.atomic
     def save(self, *args, **kwargs):
         self.full_clean()
         super().save(*args, **kwargs)
         self.bot.bump_version()
 
+    @transaction.atomic
     def delete(self, *args, **kwargs):
         if self.bot.plugins.filter(is_enabled=True, plugin__required_services=self.service).exists():
             raise ValidationError("This service is required by an enabled plugin.")
@@ -226,11 +240,13 @@ class BotAction(models.Model):
             if allowed_types and self.type not in allowed_types:
                 raise ValidationError({"type": "Action type is not supported by this handler."})
 
+    @transaction.atomic
     def save(self, *args, **kwargs):
         self.full_clean()
         super().save(*args, **kwargs)
         self.bot.bump_version()
 
+    @transaction.atomic
     def delete(self, *args, **kwargs):
         bot = self.bot
         result = super().delete(*args, **kwargs)
