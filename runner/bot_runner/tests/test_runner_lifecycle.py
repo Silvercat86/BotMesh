@@ -148,6 +148,44 @@ class RunnerLifecycleTests(unittest.IsolatedAsyncioTestCase):
         self.assertTrue(old.polling)
         await runner.shutdown()
 
+    async def test_failed_update_restores_previous_config_until_retry(self):
+        runner = BotRunner("key")
+        runner.api = AsyncMock()
+        self.addAsyncCleanup(runner.shutdown)
+        old = FakeBot("one", 1)
+        broken = FakeBot("one", 2, fail=True)
+        restored = FakeBot("one", 1)
+        replacement = FakeBot("one", 2)
+        runner.create_bot_instance = AsyncMock(side_effect=[old, broken, restored, replacement])
+        old_config = bot_data("one")
+        new_config = {**bot_data("one", 2), "id": 42}
+        await runner.actualize_bots([old_config])
+        await asyncio.sleep(0)
+
+        await runner.actualize_bots([new_config])
+        await asyncio.sleep(0)
+
+        self.assertTrue(old.closed)
+        self.assertTrue(broken.closed)
+        self.assertIs(runner.bot_instances["one"], restored)
+        self.assertTrue(restored.polling)
+        self.assertEqual(runner.create_bot_instance.await_args.args, (old_config,))
+        await runner.report_runtime([new_config])
+        runner.api.report_bot_runtime.assert_awaited_once_with([{
+            "bot_id": 42, "applied_version": 1, "failed_version": 2, "failure": "start_failed",
+        }])
+        await runner.actualize_bots([new_config])
+        self.assertEqual(runner.create_bot_instance.await_count, 3)
+
+        runner.retry_after["one"] = 0
+        await runner.actualize_bots([new_config])
+        self.assertTrue(restored.closed)
+        self.assertIs(runner.bot_instances["one"], replacement)
+        await runner.report_runtime([new_config])
+        runner.api.report_bot_runtime.assert_awaited_with([{
+            "bot_id": 42, "applied_version": 2, "failed_version": None, "failure": "",
+        }])
+
     async def test_background_tasks_stop_with_plugin(self):
         plugin = BasePlugin()
         task = plugin.start_background_task(asyncio.sleep(3600))
