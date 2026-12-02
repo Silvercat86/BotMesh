@@ -58,6 +58,19 @@ class PluginContractTests(unittest.TestCase):
                 },
             )
 
+    def test_employee_directory_requires_a_nickname_outside_allowed_chats(self):
+        plugin = PLUGIN_REGISTRY["employee_info_plugin"].from_config({
+            "available_nicknames": ["employee"],
+            "available_chats": ["Staff"],
+        })
+        for username in (None, "", "someone_else"):
+            with self.subTest(username=username):
+                self.assertFalse(plugin._can_access_directory(username, None, is_private=True))
+                self.assertFalse(plugin._can_access_directory(username, "Other", is_private=False))
+                self.assertTrue(plugin._can_access_directory(username, "Staff", is_private=False))
+        self.assertFalse(plugin._can_access_directory(None, "Staff", is_private=True))
+        self.assertTrue(plugin._can_access_directory("Employee", None, is_private=True))
+
     def test_every_plugin_can_be_created_from_validated_config(self):
         configs = {
             "birthday_plugin": {"templates": "birthday", "storage_dir": "data/birthday", "people_source": "people", "chat_id": "1"},
