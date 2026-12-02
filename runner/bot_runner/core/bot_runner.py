@@ -4,7 +4,7 @@ import time
 
 import aiohttp
 
-from core.api import Api
+from core.api import Api, APIClientError
 
 from core.bot_instance import BotInstance, TelegramBotInstance,MaxBotInstance
 from core.registries import PLUGIN_REGISTRY, SERVICE_REGISTRY
@@ -72,11 +72,16 @@ class BotRunner:
                 started_at = time.monotonic()
 
                 try:
-                    result = await self.api.get_active_bots()
-                    active_bots = result.get("active_bots", [])
-
-                    log.info("Backend ping ok. Active bots: %s", len(active_bots))
-
+                    try:
+                        result = await self.api.get_active_bots()
+                    except APIClientError as error:
+                        if error.status != 403:
+                            raise
+                        log.warning("Backend rejected runner authorization. Stopping assigned bots.")
+                        active_bots = []
+                    else:
+                        active_bots = result.get("active_bots", [])
+                        log.info("Backend ping ok. Active bots: %s", len(active_bots))
                     await self.actualize_bots(active_bots)
 
                 except asyncio.CancelledError:

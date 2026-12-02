@@ -16,7 +16,9 @@ RETRIES = 2
 MAX_BACKOFF = 5
 
 class APIClientError(Exception):
-    pass
+    def __init__(self, data, *, status: int | None = None):
+        super().__init__(data)
+        self.status = status
 
 class APIServerError(Exception):
     pass
@@ -81,7 +83,7 @@ class Api:
                             request_id,
                             data,
                         )
-                        raise APIClientError(data)
+                        raise APIClientError(data, status=resp.status)
 
                     return data
 
