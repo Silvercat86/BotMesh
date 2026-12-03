@@ -355,7 +355,10 @@ class BotRunner:
         config = self.bot_configs.pop(bot_name, None)
 
         if task is not None:
-            task.cancel()
+            if isinstance(bot_instance, TelegramBotInstance) and not task.done():
+                await bot_instance.stop_polling(task)
+            else:
+                task.cancel()
             await asyncio.gather(task, return_exceptions=True)
 
         if bot_instance is not None:
