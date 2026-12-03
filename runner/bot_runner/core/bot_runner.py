@@ -12,7 +12,7 @@ from core.registries import PLUGIN_REGISTRY, SERVICE_REGISTRY
 
 from core.base_service import BaseService
 from core.base_plugin import BasePlugin
-from core.action import Action, get_action_type_from_string
+from core.action import Action, ActionScope, get_action_type_from_string
 from core.plugin_contracts import (
     get_plugin_contracts, get_service_contracts,
     validate_plugin_config, validate_service_config,
@@ -152,6 +152,8 @@ class BotRunner:
                     validate_plugin_config(PLUGIN_REGISTRY[plugin["name"]], {key: value for key, value in plugin.items() if key != "name"})
                 for service in data["services"]:
                     validate_service_config(SERVICE_REGISTRY[service["name"]], {key: value for key, value in service.items() if key != "name"})
+                for action in data.get("actions", ()):
+                    ActionScope(action.get("scope", ActionScope.ANY))
                 failure_reason = "start_failed"
                 if instance is not None:
                     previous_config = await self.stop_bot(name)
@@ -285,7 +287,7 @@ class BotRunner:
             action_name = action_data.get("name")
             action_func_name = action_data.get("func_name")
             action_type = action_data.get("type")
-            action_scope = action_data.get("scope")
+            action_scope = ActionScope(action_data.get("scope", ActionScope.ANY))
             action = Action(
                 name=action_name,
                 plugin_name=action_data.get("plugin"),

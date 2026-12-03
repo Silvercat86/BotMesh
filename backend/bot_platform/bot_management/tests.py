@@ -10,6 +10,7 @@ from django.urls import reverse
 from django.core.management import call_command
 from unittest.mock import patch
 
+from bot_management.forms import BotActionForm
 from bot_management.models import (
     Bot, BotAccess, BotAction, BotPlugin, BotRunner, BotService,
     Platform, PluginDefinition, ServiceDefinition,
@@ -165,6 +166,22 @@ class ServiceAndActionTests(TestCase):
             BotAction.objects.create(
                 bot=self.bot, plugin=self.bot_plugin, name="bad", handler="missing", type="command"
             )
+
+    def test_action_form_only_accepts_configured_scopes(self):
+        BotService.objects.create(bot=self.bot, service=self.service, is_enabled=True)
+        self.bot_plugin.is_enabled = True
+        self.bot_plugin.save()
+        fields = {
+            "plugin": self.bot_plugin.pk, "handler": "welcome",
+            "type": "command", "name": "welcome",
+        }
+        for scope in BotAction.Scope.values:
+            with self.subTest(scope=scope):
+                form = BotActionForm({**fields, "scope": scope}, bot=self.bot)
+                self.assertTrue(form.is_valid(), form.errors)
+        invalid = BotActionForm({**fields, "scope": "unsupported"}, bot=self.bot)
+        self.assertFalse(invalid.is_valid())
+        self.assertIn("scope", invalid.errors)
 
 
 class BuiltinCatalogTests(TestCase):

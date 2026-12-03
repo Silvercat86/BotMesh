@@ -9,12 +9,19 @@ class ActionType(str, Enum):
     CHAT_MEMBER_JOIN = "chat_member_join"
     CHAT_MEMBER_LEAVE = "chat_member_leave"
 
+
+class ActionScope(str, Enum):
+    ANY = "any"
+    PRIVATE = "private"
+    GROUP = "group"
+
+
 @dataclass
 class Action:
     name: str
     plugin_name: str
     func_name: str
-    scope: str = "any"
+    scope: ActionScope = ActionScope.ANY
     type: ActionType = ActionType.COMMAND
 
 

@@ -1,8 +1,8 @@
 # core/bot_instance.py
 import aiogram
-from aiogram import Dispatcher
+from aiogram import Dispatcher, F as TelegramF
 from aiogram.client.default import DefaultBotProperties
-from aiogram.enums import ParseMode
+from aiogram.enums import ChatType as TelegramChatType, ParseMode
 
 import aiohttp
 import asyncio
@@ -20,14 +20,29 @@ from aiogram.types import Message as TelegramMessage
 from aiogram.filters import Command as TelegramCommand
 
 from maxapi.types import Command as MaxCommand,Message as MaxMessage,MessageCreated as MaxMessageCreated
+from maxapi import F as MaxF
+from maxapi.enums.chat_type import ChatType as MaxChatType
 
 
-from core.action import Action, ActionType
+from core.action import Action, ActionScope, ActionType
 
 
 
 import maxapi
 log = logging.getLogger("bot.instance")
+
+TELEGRAM_SCOPE_FILTERS = {
+    ActionScope.ANY: (),
+    ActionScope.PRIVATE: (TelegramF.chat.type == TelegramChatType.PRIVATE,),
+    ActionScope.GROUP: (TelegramF.chat.type.in_({TelegramChatType.GROUP, TelegramChatType.SUPERGROUP}),),
+}
+MAX_MESSAGE_SCOPE_FILTERS = {
+    ActionScope.ANY: (),
+    ActionScope.PRIVATE: (MaxF.message.recipient.chat_type == MaxChatType.DIALOG,),
+    ActionScope.GROUP: (MaxF.message.recipient.chat_type == MaxChatType.CHAT,),
+}
+
+
 class BotInstance:
     def __init__(self, api_key: str, name: str, plugins: list, services: list, actions: list[Action] = None,version: int = 1):
         self.name = name
@@ -110,6 +125,7 @@ class TelegramBotInstance(BotInstance):
             self._register_telegram_action(action)
 
     def _register_telegram_action(self, action: Action):
+        scope_filters = TELEGRAM_SCOPE_FILTERS[action.scope]
         for plugin in self.plugins:
             if plugin.name != action.plugin_name:
                 continue
@@ -120,13 +136,13 @@ class TelegramBotInstance(BotInstance):
                         universal_msg = self.adapter.convert_message(message)
                         return await plugin_action(universal_msg)
                     
-                    self.dp.message.register(wrapper, TelegramCommand(action.name))
+                    self.dp.message.register(wrapper, *scope_filters, TelegramCommand(action.name))
                     return
                 if action.type == ActionType.CHAT_MEMBER_JOIN:
-                    self.dp.chat_member.register(plugin_action, lambda e: e.new_chat_member.status == "member")
+                    self.dp.chat_member.register(plugin_action, *scope_filters, lambda e: e.new_chat_member.status == "member")
                     return
                 if action.type == ActionType.CHAT_MEMBER_LEAVE:
-                    self.dp.chat_member.register(plugin_action, lambda e: e.left_chat_member is not None)
+                    self.dp.chat_member.register(plugin_action, *scope_filters, lambda e: e.left_chat_member is not None)
                     return
 
         print(f"Warning: Command '{action.name}' with function '{action.func_name}' not found in any plugin.")
@@ -206,15 +222,17 @@ class MaxBotInstance(BotInstance):
                     universal_msg = self.adapter.convert_message(event)
                     return await plugin_action(universal_msg)
                 
-                self.dp.message_created.register(wrapper, MaxCommand(action.name))
+                self.dp.message_created.register(
+                    wrapper, *MAX_MESSAGE_SCOPE_FILTERS[action.scope], MaxCommand(action.name),
+                )
                 return
 
-            if action.type == ActionType.CHAT_MEMBER_JOIN:
-                self.dp.user_added.register(plugin_action)
-                return
-
-            if action.type == ActionType.CHAT_MEMBER_LEAVE:
-                self.dp.user_removed.register(plugin_action)
+            if action.type in (ActionType.CHAT_MEMBER_JOIN, ActionType.CHAT_MEMBER_LEAVE):
+                if action.scope == ActionScope.PRIVATE:
+                    return
+                scope_filters = (~MaxF.is_channel,) if action.scope == ActionScope.GROUP else ()
+                observer = self.dp.user_added if action.type == ActionType.CHAT_MEMBER_JOIN else self.dp.user_removed
+                observer.register(plugin_action, *scope_filters)
                 return
 
         print(f"Warning: Action '{action.name}' not found")

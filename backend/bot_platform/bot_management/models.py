@@ -218,12 +218,17 @@ class BotAction(models.Model):
         CHAT_MEMBER_LEAVE = "chat_member_leave", "Chat member left"
         OTHER = "other", "Other"
 
+    class Scope(models.TextChoices):
+        ANY = "any", "Любой чат"
+        PRIVATE = "private", "Личный диалог"
+        GROUP = "group", "Группа"
+
     bot = models.ForeignKey(Bot, on_delete=models.CASCADE, related_name="actions")
     plugin = models.ForeignKey(BotPlugin, on_delete=models.CASCADE, related_name="actions")
     name = models.CharField(max_length=100)
     handler = models.CharField(max_length=100)
     type = models.CharField(max_length=30, choices=Type.choices, default=Type.COMMAND)
-    scope = models.CharField(max_length=100, default="any")
+    scope = models.CharField(max_length=100, choices=Scope.choices, default=Scope.ANY)
     is_enabled = models.BooleanField(default=True)
 
     class Meta:
