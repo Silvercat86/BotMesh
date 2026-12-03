@@ -2,7 +2,7 @@
 
 BotMesh is a distributed control plane and runtime for messenger bots assembled from reusable plugins.
 
-The Django backend stores bot configuration, plugin and service settings, actions, and access rights. One or more runners execute the bots and may live on separate servers. Before starting, a runner submits its actual plugin and service contracts to the backend and stops if they are incompatible.
+The Django backend stores bot configuration, plugin and service settings, actions, and access rights. One or more runners execute the bots and may live on separate servers. On each configuration poll, the backend checks a runner's contracts against the enabled components of each assigned bot.
 
 > **Project status:** BotMesh is an early-stage portfolio and commercial project. Its API and deployment layout may change before the first stable release.
 
@@ -111,7 +111,7 @@ docker compose -f deploy/runner.compose.yml up -d --build
 
 Set `BACKEND_API_URL` to the public HTTPS API URL, including the trailing `/api/`, and set `BOT_RUNNER_API_KEY` to the key registered in the backend. A public HTTPS backend address is required when the servers communicate over the internet.
 
-Backend and runner should run the same release tag or, before releases exist, the same Git commit. Deploy the backend and migrations before updating runners.
+Deploy the backend and migrations before updating runners. Runners that use per-bot contract checks can be updated one at a time while their assigned bots remain compatible.
 
 ## Configuration and secrets
 

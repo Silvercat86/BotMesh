@@ -218,6 +218,48 @@ class ActiveBotsApiTests(TestCase):
         self.assertEqual(payload["actions"][0]["func_name"], "hello")
 
 
+    def test_contract_checks_follow_the_enabled_components_of_each_bot(self):
+        first = self.create_bot("first", self.runner)
+        second = self.create_bot("second", self.runner)
+        schema = {"fields": {}, "additional_fields": False}
+        plugin = PluginDefinition.objects.create(
+            code="new_plugin", title="New", runtime_schema=schema,
+            actions_schema={"start": {"types": ["command"]}},
+        )
+        service = ServiceDefinition.objects.create(code="directory", title="Directory", runtime_schema=schema)
+        plugin.required_services.add(service)
+        first.available_plugins.add(plugin)
+        BotService.objects.create(bot=first, service=service, is_enabled=True)
+        item = BotPlugin.objects.create(bot=first, plugin=plugin)
+
+        def poll(plugins, services):
+            response = self.client.post(
+                reverse("get_active_bots"), {"plugins": plugins, "services": services},
+                format="json", HTTP_X_API_KEY=self.runner.api_key,
+            )
+            self.assertEqual(response.status_code, 200)
+            return {bot["id"]: bot["contract_errors"] for bot in response.json()["active_bots"]}
+
+        extra = {"runner_only_plugin": {}}
+        self.assertEqual(poll(extra, {"directory": schema}), {first.pk: [], second.pk: []})
+
+        item.is_enabled = True
+        item.save(update_fields=["is_enabled"])
+        self.assertEqual(
+            poll(extra, {}),
+            {first.pk: ["plugin: new_plugin", "service: directory"], second.pk: []},
+        )
+        actual = {"config": schema, "required_services": ["directory"], "actions": {}}
+        self.assertEqual(
+            poll({**extra, "new_plugin": actual}, {"directory": schema}),
+            {first.pk: ["plugin: new_plugin"], second.pk: []},
+        )
+        actual["actions"] = plugin.actions_schema
+        self.assertEqual(
+            poll({**extra, "new_plugin": actual}, {"directory": schema}),
+            {first.pk: [], second.pk: []},
+        )
+
     def test_runtime_report_shows_applied_version_and_clears_failure_after_success(self):
         bot = self.create_bot("runtime", self.runner)
         bot.bump_version()
@@ -242,12 +284,20 @@ class ActiveBotsApiTests(TestCase):
         self.assertContains(page, "Применённая версия 1")
         self.assertContains(page, "Версия 2 не применена")
 
-        report.update(applied_version=2, failed_version=None, failure="")
+        report.update(failure="contract_mismatch", contract_errors=["plugin: new_plugin"])
+        response = self.client.post(report_url, [report], format="json", **headers)
+        self.assertEqual(response.status_code, 200)
+        page = self.client.get(dashboard)
+        self.assertContains(page, "Версия 2 несовместима с runner")
+        self.assertContains(page, "plugin: new_plugin")
+
+        report.update(applied_version=2, failed_version=None, failure="", contract_errors=[])
         response = self.client.post(report_url, [report], format="json", **headers)
         self.assertEqual(response.status_code, 200)
         page = self.client.get(dashboard)
         self.assertContains(page, "Применённая версия 2")
         self.assertNotContains(page, "не применена")
+        self.assertNotContains(page, "plugin: new_plugin")
 
         bot.runner = self.other_runner
         bot.save(update_fields=["runner"])

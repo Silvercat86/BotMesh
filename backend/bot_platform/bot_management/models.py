@@ -86,12 +86,14 @@ class BotRuntimeStatus(models.Model):
     class Failure(models.TextChoices):
         INVALID_CONFIG = "invalid_config", "Настройки не прошли проверку"
         START_FAILED = "start_failed", "Ошибка запуска с новой конфигурацией"
+        CONTRACT_MISMATCH = "contract_mismatch", "Несовместимые контракты runner"
 
     bot = models.OneToOneField(Bot, on_delete=models.CASCADE, primary_key=True, related_name="runtime_status")
     runner = models.ForeignKey(BotRunner, on_delete=models.CASCADE)
     applied_version = models.PositiveBigIntegerField(null=True)
     failed_version = models.PositiveBigIntegerField(null=True)
     failure = models.CharField(max_length=20, choices=Failure.choices, blank=True)
+    contract_errors = models.JSONField(default=list, blank=True)
     reported_at = models.DateTimeField()
 
 

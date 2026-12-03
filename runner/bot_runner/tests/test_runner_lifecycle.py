@@ -50,7 +50,6 @@ class RunnerLifecycleTests(unittest.IsolatedAsyncioTestCase):
         runner.create_bot_instance = AsyncMock(side_effect=[first, restarted])
         runner.init = AsyncMock()
         runner.api = AsyncMock()
-        runner.api.validate_runner_contracts.return_value = {"status": "compatible"}
         active = {"active_bots": [bot_data("one")]}
         responses = iter([
             active,
@@ -60,7 +59,7 @@ class RunnerLifecycleTests(unittest.IsolatedAsyncioTestCase):
         ])
         snapshots = []
 
-        async def get_active_bots():
+        async def get_active_bots(contracts):
             snapshots.append((runner.bot_instances.get("one"), first.closed))
             response = next(responses)
             if len(snapshots) == 4:
@@ -173,6 +172,7 @@ class RunnerLifecycleTests(unittest.IsolatedAsyncioTestCase):
         await runner.report_runtime([new_config])
         runner.api.report_bot_runtime.assert_awaited_once_with([{
             "bot_id": 42, "applied_version": 1, "failed_version": 2, "failure": "start_failed",
+            "contract_errors": [],
         }])
         await runner.actualize_bots([new_config])
         self.assertEqual(runner.create_bot_instance.await_count, 3)
@@ -184,6 +184,7 @@ class RunnerLifecycleTests(unittest.IsolatedAsyncioTestCase):
         await runner.report_runtime([new_config])
         runner.api.report_bot_runtime.assert_awaited_with([{
             "bot_id": 42, "applied_version": 2, "failed_version": None, "failure": "",
+            "contract_errors": [],
         }])
 
     async def test_background_tasks_stop_with_plugin(self):

@@ -59,14 +59,10 @@ class BotRunner:
             if self.api is None:
                 raise RuntimeError("BotRunner API is not initialized")
 
-            result = await self.api.validate_runner_contracts(
-                get_plugin_contracts(PLUGIN_REGISTRY),
-                get_service_contracts(SERVICE_REGISTRY),
-            )
-            if result.get("status") != "compatible":
-                for error in result.get("errors", []):
-                    log.error("Runner contract mismatch: %s", error)
-                raise RuntimeError("Runner plugin contracts are incompatible with backend")
+            contracts = {
+                "plugins": get_plugin_contracts(PLUGIN_REGISTRY),
+                "services": get_service_contracts(SERVICE_REGISTRY),
+            }
 
             self._running = True
             log.info("BotRunner started")
@@ -76,7 +72,7 @@ class BotRunner:
 
                 try:
                     try:
-                        result = await self.api.get_active_bots()
+                        result = await self.api.get_active_bots(contracts)
                     except APIClientError as error:
                         if error.status != 403:
                             raise
@@ -145,6 +141,9 @@ class BotRunner:
                     log.exception("Failed to clean up bot %s", name)
                 continue
 
+            if data.get("contract_errors"):
+                continue
+
             previous_config = None
             failure_reason = "invalid_config"
             try:
@@ -185,11 +184,15 @@ class BotRunner:
             instance = self.bot_instances.get(name)
             task = self.bot_tasks.get(name)
             failed_version, failure = self.config_failures.get(name, (None, ""))
+            contract_errors = data.get("contract_errors", [])
+            if contract_errors:
+                failed_version, failure = data["version"], "contract_mismatch"
             reports.append({
                 "bot_id": data["id"],
                 "applied_version": instance.version if instance and task and not task.done() else None,
                 "failed_version": failed_version,
                 "failure": failure,
+                "contract_errors": contract_errors,
             })
         if reports:
             try:

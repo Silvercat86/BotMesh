@@ -7,7 +7,10 @@
         {% else %}
           По отчёту runner бот не запущен.
         {% endif %}
-        {% if runtime.failure %}
+        {% if runtime.failure == "contract_mismatch" %}
+          Версия {{ runtime.failed_version }} несовместима с runner.
+          Компоненты {{ runtime.contract_errors|join:", " }}.
+        {% elif runtime.failure %}
           Версия {{ runtime.failed_version }} не применена. {{ runtime.get_failure_display }}.
         {% endif %}
         Последний отчёт {{ runtime.reported_at|date:"d.m.Y H:i:s" }}.
