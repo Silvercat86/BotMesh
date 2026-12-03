@@ -254,3 +254,78 @@ class DashboardAccessTests(TestCase):
         self.assertEqual(response.status_code, 200)
         self.assertNotContains(response, 'type="password"')
         self.assertContains(response, 'name="bot_name"')
+
+
+class DashboardEventTests(TestCase):
+    def setUp(self):
+        self.client.force_login(get_user_model().objects.create_superuser(username="event-admin"))
+        self.bot = Bot.objects.create(name="events", platform=Platform.TELEGRAM, token="token")
+        definition = PluginDefinition.objects.create(
+            code="events", title="Events",
+            actions_schema={"handle": {"types": ["command", "chat_member_join", "callback"]}},
+        )
+        self.bot.available_plugins.add(definition)
+        self.plugin = BotPlugin.objects.create(bot=self.bot, plugin=definition, is_enabled=True)
+        self.create_url = reverse("dashboard_create_bot_action", args=[self.bot.pk])
+        self.list_url = reverse("dashboard_bot_actions", args=[self.bot.pk])
+        self.fields = {"plugin": self.plugin.pk, "handler": "handle", "scope": "any", "is_enabled": "on"}
+
+    def test_command_requires_a_name_and_keeps_existing_entry_points(self):
+        page = self.client.get(self.create_url)
+        self.assertContains(page, "Новое событие")
+        self.assertContains(page, "event_command.js")
+        self.assertContains(page, '<option value="command" selected>Команда</option>', html=True)
+        self.assertNotContains(page, '<option value="callback"')
+
+        response = self.client.post(self.create_url, {**self.fields, "type": "command"})
+        self.assertContains(response, "Введите команду.")
+        self.assertFalse(self.bot.actions.exists())
+
+        response = self.client.post(self.create_url, {**self.fields, "type": "command", "name": "start"})
+        self.assertRedirects(response, self.list_url)
+        self.assertEqual(self.bot.actions.get().name, "start")
+
+    def test_noncommand_event_hides_command_and_keeps_name_on_edit(self):
+        fields = {**self.fields, "type": "chat_member_join"}
+        response = self.client.post(self.create_url, fields)
+        self.assertRedirects(response, self.list_url)
+        event = self.bot.actions.get()
+        self.assertTrue(event.name)
+        edit_url = reverse("dashboard_edit_bot_action", args=[self.bot.pk, event.pk])
+        edit_page = self.client.get(edit_url)
+        self.assertContains(edit_page, "Настройка события")
+        self.assertContains(edit_page, '<div data-event-command hidden>')
+        self.assertNotContains(edit_page, event.name)
+        self.assertContains(self.client.get(self.list_url), "Участник вступил в чат")
+
+        response = self.client.post(edit_url, {**fields, "scope": "group"})
+        self.assertRedirects(response, self.list_url)
+        self.assertEqual(self.bot.actions.get().name, event.name)
+
+    def test_callback_cannot_be_created_from_dashboard_form(self):
+        response = self.client.post(self.create_url, {**self.fields, "type": "callback"})
+        self.assertIn("type", response.context["form"].errors)
+        self.assertFalse(self.bot.actions.exists())
+
+    def test_event_form_lists_only_selected_plugin_handlers_and_uses_catalog_labels(self):
+        definition = PluginDefinition.objects.create(
+            code="start_plugin", title="Стартовые сообщения",
+            actions_schema={"start": {"types": ["command"]}},
+        )
+        self.bot.available_plugins.add(definition)
+        plugin = BotPlugin.objects.create(bot=self.bot, plugin=definition, is_enabled=True)
+        response = self.client.post(self.create_url, {
+            **self.fields, "plugin": plugin.pk, "handler": "handle", "type": "command", "name": "start",
+        })
+        self.assertFormError(response.context["form"], "handler", "Выберите функцию выбранного плагина.")
+        self.assertFalse(self.bot.actions.exists())
+
+        event = BotAction.objects.create(
+            bot=self.bot, plugin=plugin, type=BotAction.Type.COMMAND, handler="start", name="start",
+        )
+        page = self.client.get(reverse("dashboard_edit_bot_action", args=[self.bot.pk, event.pk]))
+        self.assertContains(page, f'<option value="{plugin.pk}" selected>Стартовые сообщения</option>', html=True)
+        self.assertContains(page, '<option value="start" selected>Отправить стартовое сообщение</option>', html=True)
+        self.assertNotContains(page, '<option value="handle"')
+        self.assertContains(page, "Выбирает одно из настроенных стартовых сообщений")
+        self.assertContains(page, "event_handlers.js")

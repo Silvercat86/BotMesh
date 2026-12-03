@@ -1,6 +1,10 @@
+from uuid import uuid4
+
 from django import forms
+from django.db.models import Q
 
 from communication.models import Chat
+from .builtin_catalog import ACTION_DETAILS
 from .models import Bot, BotAction, BotPlugin, BotService
 
 
@@ -132,32 +136,90 @@ class ServiceConfigForm(forms.Form):
         self.bot_service.save(update_fields=["config", "updated_at"])
 
 
-class BotActionForm(forms.ModelForm):
+class BotActionBaseForm(forms.ModelForm):
+    name = forms.CharField(label="Команда", required=False, max_length=100)
+
     class Meta:
         model = BotAction
-        fields = ["plugin", "handler", "type", "name", "scope", "is_enabled"]
+        fields = ["bot", "plugin", "handler", "type", "name", "scope", "is_enabled"]
         labels = {
-            "plugin": "Модуль", "handler": "Функция", "type": "Тип события",
-            "name": "Команда / имя события", "scope": "Область", "is_enabled": "Включено",
+            "bot": "Бот", "plugin": "Плагин", "handler": "Функция", "type": "Тип события",
+            "scope": "Область", "is_enabled": "Включено",
         }
+
+    class Media:
+        js = ("bot_management/event_command.js",)
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.fields["plugin"].label_from_instance = lambda item: item.plugin.title
+        type_field = self.fields["type"]
+        if self.instance.pk and self.instance.type == BotAction.Type.CALLBACK:
+            type_field.disabled = True
+        else:
+            type_field.choices = [
+                choice for choice in type_field.choices if choice[0] != BotAction.Type.CALLBACK
+            ]
+        if self.instance.type != BotAction.Type.COMMAND:
+            self.initial["name"] = ""
+
+    @property
+    def show_command(self):
+        return self["type"].value() == BotAction.Type.COMMAND
+
+    def clean_name(self):
+        event_type = self.cleaned_data.get("type")
+        if event_type == BotAction.Type.COMMAND:
+            command = self.cleaned_data["name"]
+            if not command:
+                raise forms.ValidationError("Введите команду.")
+            return command
+        return self.instance.name if self.instance.pk else uuid4().hex
+
+
+class BotActionForm(BotActionBaseForm):
+    class Meta(BotActionBaseForm.Meta):
+        fields = ["plugin", "handler", "type", "name", "scope", "is_enabled"]
+
+    class Media:
+        js = ("bot_management/event_handlers.js",)
 
     def __init__(self, *args, bot: Bot, **kwargs):
         super().__init__(*args, **kwargs)
         self.bot = bot
-        self.fields["plugin"].queryset = bot.plugins.filter(is_enabled=True).select_related("plugin")
-        choices = []
-        for item in self.fields["plugin"].queryset:
-            for handler in (item.plugin.actions_schema or {}):
-                choices.append((handler, f"{item.plugin.title}: {handler}"))
-        self.fields["handler"] = forms.ChoiceField(label="Функция", choices=choices)
+        plugins = bot.plugins.filter(
+            Q(is_enabled=True) | Q(pk=self.instance.plugin_id)
+        ).select_related("plugin")
+        self.fields["plugin"].queryset = plugins
+        self.handler_options = {}
+        for item in plugins:
+            details = ACTION_DETAILS.get(item.plugin.code, {})
+            options = []
+            for handler in item.plugin.actions_schema or {}:
+                title, description = details.get(handler, (handler, ""))
+                options.append({"value": handler, "title": title, "description": description})
+            self.handler_options[str(item.pk)] = options
 
-    def clean(self):
-        cleaned = super().clean()
-        plugin = cleaned.get("plugin")
-        handler = cleaned.get("handler")
-        if plugin and handler not in (plugin.plugin.actions_schema or {}):
-            self.add_error("handler", "Эта функция не принадлежит выбранному модулю.")
-        return cleaned
+        self.selected_handlers = self.handler_options.get(str(self["plugin"].value()), [])
+        self.fields["handler"] = forms.CharField(
+            label="Функция",
+            max_length=100,
+            error_messages={"required": "Выберите функцию."},
+            widget=forms.Select(
+                attrs={"aria-describedby": "event-handler-description"},
+                choices=[("", "Выберите функцию")] + [
+                    (option["value"], option["title"]) for option in self.selected_handlers
+                ],
+            ),
+        )
+
+    @property
+    def handler_description(self):
+        selected = self["handler"].value()
+        return next(
+            (option["description"] for option in self.selected_handlers if option["value"] == selected),
+            "",
+        )
 
     def save(self, commit=True):
         self.instance.bot = self.bot

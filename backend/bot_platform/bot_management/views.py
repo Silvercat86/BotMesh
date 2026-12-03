@@ -202,7 +202,7 @@ def create_bot_action(request, bot_id):
     if request.method == "POST" and form.is_valid():
         form.save()
         return redirect("dashboard_bot_actions", bot_id=bot.pk)
-    return render(request, "dashboard/edit_bot_action.html", {"bot": bot, "form": form, "title": "Новое действие"})
+    return render(request, "dashboard/edit_bot_action.html", {"bot": bot, "form": form, "title": "Новое событие"})
 
 
 @login_required(login_url="dashboard_login")
@@ -213,7 +213,7 @@ def edit_bot_action(request, bot_id, action_id):
     if request.method == "POST" and form.is_valid():
         form.save()
         return redirect("dashboard_bot_actions", bot_id=bot.pk)
-    return render(request, "dashboard/edit_bot_action.html", {"bot": bot, "form": form, "title": "Настройка действия"})
+    return render(request, "dashboard/edit_bot_action.html", {"bot": bot, "form": form, "title": "Настройка события"})
 
 
 @login_required(login_url="dashboard_login")

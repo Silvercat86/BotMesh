@@ -1,1 +1,26 @@
-{% extends "dashboard/base.html" %}{% block content %}<div class="heading"><div><h1>{{ title }}</h1><div class="muted">{{ bot.name }}</div></div></div><div class="card" style="max-width:760px"><form method="post">{% csrf_token %}{{ form.as_p }}<div class="row"><button class="button">Сохранить</button><a class="button secondary" href="{% url 'dashboard_bot_actions' bot.id %}">Отмена</a></div></form></div>{% endblock %}
+{% extends "dashboard/base.html" %}
+{% block content %}
+<div class="heading">
+    <div><h1>{{ title }}</h1><div class="muted">{{ bot.name }}</div></div>
+</div>
+<div class="card" style="max-width:760px">
+    <form method="post">
+        {% csrf_token %}
+        {{ form.non_field_errors }}
+        {% for field in form %}
+            <div{% if field.name == "name" %} data-event-command{% if not form.show_command %} hidden{% endif %}{% endif %}>
+                {{ field.as_field_group }}
+                {% if field.name == "handler" %}
+                    <p class="muted" id="event-handler-description" aria-live="polite"{% if not form.handler_description %} hidden{% endif %}>{{ form.handler_description }}</p>
+                {% endif %}
+            </div>
+        {% endfor %}
+        <div class="row">
+            <button class="button">Сохранить</button>
+            <a class="button secondary" href="{% url 'dashboard_bot_actions' bot.id %}">Отмена</a>
+        </div>
+    </form>
+</div>
+{{ form.handler_options|json_script:"event-handler-options" }}
+{{ form.media }}
+{% endblock %}

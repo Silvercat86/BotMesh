@@ -212,11 +212,11 @@ class BotService(models.Model):
 
 class BotAction(models.Model):
     class Type(models.TextChoices):
-        COMMAND = "command", "Command"
-        CALLBACK = "callback", "Callback"
-        CHAT_MEMBER_JOIN = "chat_member_join", "Chat member joined"
-        CHAT_MEMBER_LEAVE = "chat_member_leave", "Chat member left"
-        OTHER = "other", "Other"
+        COMMAND = "command", "Команда"
+        CALLBACK = "callback", "Нажатие кнопки"
+        CHAT_MEMBER_JOIN = "chat_member_join", "Участник вступил в чат"
+        CHAT_MEMBER_LEAVE = "chat_member_leave", "Участник покинул чат"
+        OTHER = "other", "Другое событие"
 
     class Scope(models.TextChoices):
         ANY = "any", "Любой чат"
@@ -232,6 +232,8 @@ class BotAction(models.Model):
     is_enabled = models.BooleanField(default=True)
 
     class Meta:
+        verbose_name = "Событие"
+        verbose_name_plural = "События"
         constraints = [models.UniqueConstraint(fields=["bot", "type", "name"], name="unique_bot_action_trigger")]
 
     def clean(self):
@@ -242,7 +244,7 @@ class BotAction(models.Model):
             schema = self.plugin.plugin.actions_schema or {}
             contract = schema.get(self.handler)
             if contract is None:
-                raise ValidationError({"handler": "Handler is not declared by this plugin."})
+                raise ValidationError({"handler": "Выберите функцию выбранного плагина."})
             allowed_types = contract.get("types", [])
             if allowed_types and self.type not in allowed_types:
                 raise ValidationError({"type": "Action type is not supported by this handler."})
