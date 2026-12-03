@@ -138,6 +138,23 @@ class TelegramBotInstance(BotInstance):
     async def run(self):
         await self.dp.start_polling(self.bot)
 
+    async def stop_polling(self, polling_task: asyncio.Task) -> None:
+        stop_request = asyncio.create_task(self.dp.stop_polling())
+        try:
+            done, _ = await asyncio.wait(
+                (polling_task, stop_request), return_when=asyncio.FIRST_COMPLETED,
+            )
+            if stop_request in done:
+                try:
+                    stop_request.result()
+                except RuntimeError as error:
+                    if str(error) != "Polling is not started":
+                        raise
+                    polling_task.cancel()
+        finally:
+            stop_request.cancel()
+            await asyncio.gather(stop_request, return_exceptions=True)
+
     async def shutdown(self):
         try:
             await self.shutdown_plugins()

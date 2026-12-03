@@ -197,6 +197,50 @@ class RunnerLifecycleTests(unittest.IsolatedAsyncioTestCase):
         self.assertTrue(task.done())
         self.assertTrue(task.cancelled())
 
+    async def test_telegram_version_change_finishes_old_polling_before_starting_new(self):
+        runner = BotRunner("key")
+        self.addAsyncCleanup(runner.shutdown)
+        token = "123456:ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghi"
+        old = TelegramBotInstance(token, "key", "one", [], [], version=1)
+        replacement = TelegramBotInstance(token, "key", "one", [], [], version=2)
+        runner.create_bot_instance = AsyncMock(side_effect=[old, replacement])
+        old_polling = asyncio.get_running_loop().create_future()
+        new_polling = asyncio.get_running_loop().create_future()
+
+        async def poll_old(**kwargs):
+            old_polling.set_result(asyncio.current_task())
+            await asyncio.Future()
+
+        async def poll_new(**kwargs):
+            new_polling.set_result(old_polling.result().done())
+            await asyncio.Future()
+
+        old.dp._polling = poll_old
+        replacement.dp._polling = poll_new
+        await runner.actualize_bots([bot_data("one")])
+        await asyncio.wait_for(old_polling, timeout=2)
+
+        await asyncio.wait_for(runner.actualize_bots([bot_data("one", 2)]), timeout=2)
+
+        self.assertTrue(await asyncio.wait_for(new_polling, timeout=2))
+        self.assertTrue(old.http_session.closed)
+
+    async def test_stop_telegram_bot_before_polling_starts(self):
+        runner = BotRunner("key")
+        self.addAsyncCleanup(runner.shutdown)
+        telegram = TelegramBotInstance(
+            "123456:ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghi", "key", "one", [], [],
+        )
+        telegram.run = AsyncMock(side_effect=asyncio.Event().wait)
+        runner.create_bot_instance = AsyncMock(return_value=telegram)
+        await runner.actualize_bots([bot_data("one")])
+        task = runner.bot_tasks["one"]
+
+        await asyncio.wait_for(runner.stop_bot("one"), timeout=2)
+
+        self.assertTrue(task.cancelled())
+        self.assertTrue(telegram.http_session.closed)
+
     async def test_schedules_are_isolated_per_plugin_instance(self):
         with tempfile.TemporaryDirectory() as directory:
             first = March8Plugin("first", directory, hour=6, chat_id=1)
