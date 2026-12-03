@@ -135,19 +135,12 @@ class Api:
         params = {"plugin": plugin_name}
         return await self._request("GET", "load_plugin_state/", params=params)
     
-    async def get_active_bots(self):
-        return await self._request("GET", "active_bots/")
+    async def get_active_bots(self, contracts: dict[str, dict]):
+        return await self._request("POST", "active_bots/", json=contracts)
 
     async def report_bot_runtime(self, reports: list[dict[str, Any]]):
         return await self._request("POST", "runner/bot_runtime/", json=reports)
 
-    async def validate_runner_contracts(self, plugins: dict[str, dict], services: dict[str, dict]) -> dict[str, Any]:
-        return await self._request(
-            "POST",
-            "runner/validate_contracts/",
-            json={"plugins": plugins, "services": services},
-        )
-    
     async def get_template_pack(self,plugin_name,template_name) -> dict[str, Any]:
         params = {
             "template" : template_name,

@@ -92,7 +92,7 @@ docker compose -f compose.yml ps
 docker compose -f compose.yml logs --tail=100 backend runner
 ```
 
-The runner intentionally refuses to start when its API key is unknown, its record is inactive, or its runtime contracts do not match the backend catalog. The log output should identify the rejected condition.
+An unknown API key or an inactive runner record prevents the runner from loading assigned bots. If an assigned bot requires incompatible plugin or service contracts, check its configuration status in the dashboard.
 
 ## 5. Open the dashboard
 

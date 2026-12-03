@@ -26,8 +26,14 @@ def compare_plugin_contracts(expected, actual):
     for name in sorted(expected_names & actual_names):
         expected_contract = expected[name]
         actual_contract = actual[name]
+        if not isinstance(actual_contract, dict):
+            errors.append({"type": "invalid_contract", "plugin": name})
+            continue
         expected_config = expected_contract.get("config", expected_contract)
         actual_config = actual_contract.get("config", actual_contract)
+        if not isinstance(actual_config, dict) or not isinstance(actual_config.get("fields", {}), dict):
+            errors.append({"type": "invalid_contract", "plugin": name})
+            continue
         expected_fields = expected_config.get("fields", {})
         actual_fields = actual_config.get("fields", {})
         for field in sorted(set(expected_fields) - set(actual_fields)):
@@ -62,6 +68,14 @@ def compare_plugin_contracts(expected, actual):
     return errors
 
 
+def plugin_contract(definition):
+    return {
+        "config": definition.runtime_schema,
+        "required_services": sorted(service.code for service in definition.required_services.all()),
+        "actions": definition.actions_schema or {},
+    }
+
+
 @api_view(["POST"])
 def validate_runner_contracts(request):
     actual = request.data.get("plugins")
@@ -70,11 +84,7 @@ def validate_runner_contracts(request):
         return Response({"error": "plugins and services must be objects"}, status=400)
 
     expected = {
-        definition.code: {
-            "config": definition.runtime_schema,
-            "required_services": sorted(definition.required_services.values_list("code", flat=True)),
-            "actions": definition.actions_schema or {},
-        }
+        definition.code: plugin_contract(definition)
         for definition in PluginDefinition.objects.filter(is_active=True).prefetch_related("required_services")
     }
     errors = compare_plugin_contracts(expected, actual)
@@ -271,28 +281,46 @@ def upsert_chat(chat_data):
     ), True
 
 
-@api_view(["GET"])
+def incompatible_components(expected, actual):
+    relevant_actual = {name: actual[name] for name in expected.keys() & actual.keys()}
+    return {error["plugin"] for error in compare_plugin_contracts(expected, relevant_actual)}
+
+
+@api_view(["GET", "POST"])
 @transaction.atomic
 def get_active_bots(request):
     bot_runner = request.bot_runner
+    contracts = None
+    if request.method == "POST":
+        contracts = request.data
+        if not isinstance(contracts, dict) or any(
+            not isinstance(contracts.get(kind), dict) for kind in ("plugins", "services")
+        ):
+            return Response({"error": "plugins and services must be objects"}, status=400)
+
     # Config writes commit together with a version bump. Hold the bot rows
     # while reading the related settings so each version matches its payload.
     active_bots = Bot.objects.select_for_update(no_key=True).filter(
         is_active=True, runner=bot_runner,
     ).order_by("pk")
 
-    bot_list = [
-        {
+    bot_list = []
+    for bot in active_bots:
+        plugins = bot.plugins.select_related("plugin").filter(is_enabled=True)
+        if contracts is not None:
+            plugins = plugins.prefetch_related("plugin__required_services")
+        services = bot.services.select_related("service").filter(is_enabled=True)
+        payload = {
             "id": bot.pk,
             "name": bot.name,
             "platform": bot.platform,
             "plugins": [
                 {"name": item.plugin.code, **item.config}
-                for item in bot.plugins.select_related("plugin").filter(is_enabled=True)
+                for item in plugins
             ],
             "services": [
                 {"name": item.service.code, **item.config}
-                for item in bot.services.select_related("service").filter(is_enabled=True)
+                for item in services
             ],
             "actions": [
                 {
@@ -311,8 +339,20 @@ def get_active_bots(request):
             "version": bot.version,
 
         }
-        for bot in active_bots
-    ]
+        if contracts is not None:
+            expected_plugins = {item.plugin.code: plugin_contract(item.plugin) for item in plugins}
+            expected_services = {item.service.code: item.service.runtime_schema for item in services}
+            incompatible_plugins = incompatible_components(expected_plugins, contracts["plugins"])
+            incompatible_services = incompatible_components(expected_services, contracts["services"])
+            required_services = {
+                code for contract in expected_plugins.values() for code in contract["required_services"]
+            }
+            incompatible_services.update(required_services - expected_services.keys())
+            payload["contract_errors"] = [
+                *(f"plugin: {code}" for code in sorted(incompatible_plugins)),
+                *(f"service: {code}" for code in sorted(incompatible_services)),
+            ]
+        bot_list.append(payload)
 
     return Response({"active_bots": bot_list})
 
@@ -322,6 +362,7 @@ class BotRuntimeReportSerializer(serializers.Serializer):
     applied_version = serializers.IntegerField(min_value=1, max_value=2**63 - 1, allow_null=True)
     failed_version = serializers.IntegerField(min_value=1, max_value=2**63 - 1, allow_null=True)
     failure = serializers.ChoiceField(choices=BotRuntimeStatus.Failure.choices, allow_blank=True)
+    contract_errors = serializers.ListField(child=serializers.CharField(max_length=109), default=list)
 
 
 @api_view(["POST"])
@@ -340,7 +381,7 @@ def report_bot_runtime(request):
         ]
         BotRuntimeStatus.objects.bulk_create(
             statuses, update_conflicts=True, unique_fields=["bot"],
-            update_fields=["runner", "applied_version", "failed_version", "failure", "reported_at"],
+            update_fields=["runner", "applied_version", "failed_version", "failure", "contract_errors", "reported_at"],
         )
     return Response({"status": "ok"})
 

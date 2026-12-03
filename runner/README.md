@@ -37,4 +37,4 @@ docker compose -f deploy/runner.compose.yml logs -f runner
 docker compose -f compose.yml run --rm runner python -m unittest discover -s tests -v
 ```
 
-Run backend and runner from the same release tag or Git commit. A contract mismatch is treated as a startup error rather than allowing an incompatible process to operate.
+Update the backend before the runner. Each configuration poll checks the contracts for the enabled components of each assigned bot. A mismatch prevents that bot's new configuration from being applied. The dashboard lists the affected components.

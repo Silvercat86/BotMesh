@@ -59,9 +59,9 @@ Messenger tokens and external-service credentials should remain on the runner se
 
 The backend stores a description of the configuration expected by each plugin and service. The runner creates the same description from its Python models when it starts.
 
-The runner sends these descriptions to the backend before starting any bots. If the backend and runner expect different fields or versions, startup stops with an error. This prevents an older runner from silently using configuration created for newer code.
+The runner sends its contracts with each configuration poll. The backend checks the configuration schemas, plugin dependencies, and action contracts for the components enabled on each assigned bot.
 
-For this reason, the backend and runner should normally use the same release tag or Git commit.
+If a bot's configuration requires an incompatible component, the runner leaves any working instance on its previous version. Other assigned bots continue to start and update. The dashboard shows which version and components were rejected.
 
 ## Running on separate servers
 
@@ -85,12 +85,11 @@ Each runner has its own API key. Each bot also receives a separate backend-gener
 
 When updating a distributed installation:
 
-1. Check out the same release or Git commit on both servers.
-2. Update the backend first.
-3. Apply Django migrations.
-4. Run `sync_builtin_catalog`.
-5. Confirm that the backend is working.
-6. Update and restart the runner.
-7. Check runner logs for successful contract validation and heartbeat requests.
+1. Update the backend.
+2. Apply Django migrations.
+3. Run `sync_builtin_catalog`.
+4. Confirm that the backend is working.
+5. Update and restart runners one at a time.
+6. Check the applied versions and compatibility messages in the dashboard.
 
 Updating in this order ensures that the backend understands the configuration expected by the new runner before it connects.
