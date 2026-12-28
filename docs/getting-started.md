@@ -11,14 +11,7 @@ docker version
 docker compose version
 ```
 
-Clone the repository and enter its root directory:
-
-```bash
-git clone <repository-url>
-cd BotMesh
-```
-
-Copy both example files:
+Clone the repository and open a terminal in its root directory. Copy both example files:
 
 ```bash
 cp .env.example .env
@@ -48,7 +41,7 @@ Required runner values:
 - `BACKEND_API_URL`: `http://backend:8000/api/` in the local Compose network.
 - `BOT_RUNNER_API_KEY`: a long random value used to identify this runner.
 
-Keep the trailing `/api/` in `BACKEND_API_URL`. Local Compose supplies `.env.runner` to the backend as well, so `ensure_runner` can register that exact runner key.
+Include the `/api/` path in `BACKEND_API_URL`. Local Compose supplies the entire `.env.runner` file to both services so `ensure_runner` can register the exact runner key. Use development credentials with this stack.
 
 The remaining credential variables are optional until a bot or service that needs them is configured.
 
@@ -98,16 +91,14 @@ An unknown API key or an inactive runner record prevents the runner from loading
 
 Visit <http://localhost:8080/dashboard/> and sign in with the superuser account.
 
-A first bot normally requires:
+To try a bot that responds to `/start`:
 
-1. a bot record assigned to `local-runner`;
-2. a valid messenger token and selected platform;
-3. one or more enabled plugins;
-4. any services required by those plugins;
-5. actions that map commands or events to plugin handlers;
-6. the bot itself to be enabled.
+1. Create a bot, select Telegram or MAX, enter its messenger token, and assign it to `local-runner`.
+2. Install and enable the Start plugin. Set its message list if you want a custom reply.
+3. On the bot's actions page, add an enabled command named `start` and select the Start plugin's `start` handler. Choose a scope that includes the chat where you will test it.
+4. Enable the bot. Once the runner loads it, send `/start` in that chat.
 
-The exact configuration fields are generated from the built-in plugin and service definitions. After changing runtime configuration, inspect runner logs to confirm that the bot was loaded successfully.
+The Start plugin has no service dependencies. For plugins that require services, configure and enable those services before enabling the plugin. Inspect runner logs and the dashboard runtime status after editing a bot.
 
 ## Common operations
 

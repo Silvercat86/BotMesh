@@ -4,7 +4,7 @@ BotMesh is a distributed control plane and runtime for messenger bots assembled 
 
 The Django backend stores bot configuration, plugin and service settings, actions, and access rights. One or more runners execute the bots and may live on separate servers. On each configuration poll, the backend checks a runner's contracts against the enabled components of each assigned bot.
 
-> **Project status:** BotMesh is an early-stage portfolio and commercial project. Its API and deployment layout may change before the first stable release.
+BotMesh is in early development. Its API and deployment layout may change before the first stable release.
 
 ## Features
 
@@ -35,8 +35,6 @@ BotMesh/
 └── .env.runner.example       # Runner settings and secrets
 ```
 
-Backend and runner retain their original Git histories. They were joined into this monorepo with merge commits rather than squashed imports.
-
 ## Quick start
 
 ### Requirements
@@ -44,11 +42,9 @@ Backend and runner retain their original Git histories. They were joined into th
 - Docker Engine with Docker Compose v2
 - Git
 
-Clone the repository, create local environment files, and replace the example secrets:
+Clone the repository and run these commands from its root. Replace the example secrets before starting the stack.
 
 ```bash
-git clone <repository-url>
-cd BotMesh
 cp .env.example .env
 cp .env.runner.example .env.runner
 ```
@@ -93,23 +89,28 @@ See [Architecture](docs/architecture.md) for the component boundaries and deploy
 
 ## Distributed deployment
 
-The backend server runs PostgreSQL, Django/Gunicorn, and Nginx:
+The backend server runs PostgreSQL, Django/Gunicorn, and Nginx. From the repository root, copy the environment example and configure the database password, Django secret, allowed hosts, trusted browser origins, and HTTP port.
 
 ```bash
 cp .env.example .env
+# Edit .env before continuing
 docker compose --env-file .env -f deploy/backend.compose.yml up -d --build
 docker compose --env-file .env -f deploy/backend.compose.yml exec backend python manage.py migrate
 docker compose --env-file .env -f deploy/backend.compose.yml exec backend python manage.py sync_builtin_catalog
+docker compose --env-file .env -f deploy/backend.compose.yml exec backend python manage.py createsuperuser
 ```
 
-Create an active runner record in the Django admin or run `ensure_runner` with a securely transferred runner key. On the runner server:
+Create an active runner record in the Django admin. To use `ensure_runner` instead, supply the runner key to the backend command through `BOT_RUNNER_API_KEY`.
+
+The supplied Nginx configuration listens on HTTP. For internet-facing deployments, configure TLS in Nginx or terminate it at an upstream HTTPS proxy. If you use an upstream proxy, configure Nginx to forward the original HTTPS scheme to Django.
+
+On the runner server, copy the example. Set `BACKEND_API_URL` to the backend address with the `/api/` path and set `BOT_RUNNER_API_KEY` to the registered key before starting the container.
 
 ```bash
 cp .env.runner.example .env.runner
+# Edit .env.runner before continuing
 docker compose -f deploy/runner.compose.yml up -d --build
 ```
-
-Set `BACKEND_API_URL` to the public HTTPS API URL, including the trailing `/api/`, and set `BOT_RUNNER_API_KEY` to the key registered in the backend. A public HTTPS backend address is required when the servers communicate over the internet.
 
 Deploy the backend and migrations before updating runners. Runners that use per-bot contract checks can be updated one at a time while their assigned bots remain compatible.
 
@@ -117,7 +118,9 @@ Deploy the backend and migrations before updating runners. Runners that use per-
 
 Never commit `.env`, bot tokens, service-account JSON, API keys, or private keys. Example files contain placeholders only.
 
-Google service-account credentials belong on the runner server and may be passed as base64-encoded JSON:
+For split deployments, keep Google service-account credentials in the runner's environment. The local Compose stack passes the entire `.env.runner` file to the backend as well as the runner, so use development credentials there.
+
+Pass the service-account JSON to the runner as base64:
 
 ```dotenv
 BOTMESH_GOOGLE_CREDENTIALS_BASE64=base64-encoded-service-account-json

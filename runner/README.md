@@ -19,7 +19,7 @@ BACKEND_API_URL=https://botmesh.example.com/api/
 BOT_RUNNER_API_KEY=replace-with-the-key-of-an-active-runner
 ```
 
-`BACKEND_API_URL` must include `/api/`. The API key must belong to an active `BotRunner` record. Messenger tokens and external-service credentials depend on the bots assigned to the runner and should stay on the runner host.
+`BACKEND_API_URL` must include `/api/`. The API key must belong to an active `BotRunner` record. Bot tokens are configured in the backend and delivered to the assigned runner. For a split deployment, keep environment-based external-service credentials on the runner host.
 
 ## Start with Docker
 
@@ -27,6 +27,7 @@ From the repository root:
 
 ```bash
 cp .env.runner.example .env.runner
+# Set BACKEND_API_URL and BOT_RUNNER_API_KEY before continuing
 docker compose -f deploy/runner.compose.yml up -d --build
 docker compose -f deploy/runner.compose.yml logs -f runner
 ```

@@ -53,7 +53,7 @@ The runner contains the executable Python code for adapters, plugins, and servic
 - handles messenger updates;
 - calls external services when a plugin needs them.
 
-Messenger tokens and external-service credentials should remain on the runner server whenever possible.
+The backend stores bot tokens and provides them to the assigned runner. In a split deployment, credentials read from the runner environment, such as the Google service-account JSON, can stay on the runner server.
 
 ## Contract validation
 
@@ -73,7 +73,7 @@ The backend server normally contains:
 
 The runner server only needs the runner application and its local secrets. It does not need direct access to the backend database or filesystem.
 
-The only required connection between the servers is the backend HTTPS API:
+In a split deployment the runner connects to the backend API. Use HTTPS for internet-facing connections. The bundled Nginx configuration serves HTTP and needs a TLS configuration or an HTTPS proxy for that deployment:
 
 ```text
 Runner server  ── HTTPS API ──>  Backend server
